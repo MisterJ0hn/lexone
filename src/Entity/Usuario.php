@@ -24,7 +24,11 @@ class Usuario implements UserInterface
      * @ORM\Column(type="string", length=180, unique=true)
      */
     private $username;
-
+    
+    /**
+     * @ORM\Column(type="string", length=180, unique=true)
+     */
+    private $usernameOriginal;
 
     /**
      * @var string The hashed password
@@ -405,10 +409,19 @@ class Usuario implements UserInterface
     public function setUsername(string $username): self
     {
         $this->username = $username;
-
         return $this;
     }
 
+    public function getUsernameOriginal(): string
+    {
+        return (string) $this->usernameOriginal;
+    }
+
+    public function setUsernameOriginal(string $usernameOriginal): self
+    {
+        $this->usernameOriginal = $usernameOriginal;
+        return $this;
+    }
     /**
      * @see UserInterface
      */

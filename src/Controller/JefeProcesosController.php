@@ -291,14 +291,25 @@ class JefeProcesosController extends AbstractController
     /**
      * @Route("/{id}/restore", name="jefe_procesos_restore", methods={"GET"})
      */
-    public function restore(Request $request, Usuario $usuario): Response
+    public function restore(Request $request, Usuario $usuario, UsuarioRepository $usuarioRepository): Response
     {
         $this->denyAccessUnlessGranted('full','jefe_procesos');
-      
-            $entityManager = $this->getDoctrine()->getManager();
-            $usuario->setEstado(1);
-            $entityManager->persist($usuario);
-            $entityManager->flush();
+        try{
+            $usuarioRepository->restaurarUsername($usuario);
+        } catch (\Exception $e) {
+            $usuarioexistente=$usuarioRepository->findOneBy(['username'=>$usuario->getUsernameOriginal()]);
+            if($usuarioexistente){
+                $this->addFlash('error', 'No se puede restaurar el username original del usuario porque ya existe otro usuario con ese username. Nombre Usuario: '.$usuarioexistente->getNombre().' - Perfil: '.$usuarioexistente->getUsuarioTipo()->getNombre());
+
+            }else{
+                $this->addFlash('error', 'Error al restaurar el username original del usuario. Por favor, contacte al administrador del sistema. Error: '.$e->getMessage());
+            }
+                return $this->redirectToRoute('jefe_procesos_index');
+        }
+        $entityManager = $this->getDoctrine()->getManager();
+        $usuario->setEstado(1);
+        $entityManager->persist($usuario);
+        $entityManager->flush();
      
 
         return $this->redirectToRoute('jefe_procesos_index');
@@ -306,10 +317,11 @@ class JefeProcesosController extends AbstractController
     /**
      * @Route("/{id}", name="jefe_procesos_delete", methods={"DELETE"})
      */
-    public function delete(Request $request, Usuario $usuario): Response
+    public function delete(Request $request, Usuario $usuario, UsuarioRepository $usuarioRepository): Response
     {
         $this->denyAccessUnlessGranted('full','jefe_procesos');
         if ($this->isCsrfTokenValid('delete'.$usuario->getId(), $request->request->get('_token'))) {
+            $usuarioRepository->eliminarUsername($usuario);
             $entityManager = $this->getDoctrine()->getManager();
             $usuario->setEstado(0);
             $entityManager->persist($usuario);

@@ -1,0 +1,1 @@
+ALTER TABLE `usuario` ADD `username_original` VARCHAR(180) NULL AFTER `username`;

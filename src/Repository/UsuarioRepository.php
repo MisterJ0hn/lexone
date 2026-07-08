@@ -5,6 +5,8 @@ namespace App\Repository;
 use App\Entity\Usuario;
 use Doctrine\Bundle\DoctrineBundle\Repository\ServiceEntityRepository;
 use Doctrine\Persistence\ManagerRegistry;
+use Symfony\Component\Security\Core\Exception\UnsupportedUserException;
+use Symfony\Component\Security\Core\User\UserInterface;
 
 /**
  * @method Usuario|null find($id, $lockMode = null, $lockVersion = null)
@@ -67,6 +69,30 @@ class UsuarioRepository extends ServiceEntityRepository
         return $query->getQuery()
         ->getResult();
 
+    }
+
+    public function respaldarUsername(UserInterface $user): void
+    {
+        if (!$user instanceof Usuario) {
+            throw new UnsupportedUserException(sprintf('Instances of "%s" are not supported.', \get_class($user)));
+        }
+
+        $user->setUsernameOriginal($user->getUsername());
+        $user->setUsername($user->getUsername()."_".date("YmdHis"));
+        $this->_em->persist($user);
+        $this->_em->flush();
+    }
+
+    public function restaurarUsername(UserInterface $user): void
+    {
+        if (!$user instanceof Usuario) {
+            throw new UnsupportedUserException(sprintf('Instances of "%s" are not supported.', \get_class($user)));
+        }
+       
+        $user->setUsername($user->getUsernameOriginal());       
+        $this->_em->persist($user);
+        $this->_em->flush();
+         
     }
 
     // /**
