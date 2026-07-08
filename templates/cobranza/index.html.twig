@@ -31,10 +31,10 @@
         <div class="col-sm-6 col-md-3">
             
             <div class="info-box">
-                <span class="info-box-icon {{vencimiento.color}}"><i class="{{ vencimiento.icono }}"></i></span>
+                <span class="info-box-icon text-{{vencimiento.color}}"><i class="{{ vencimiento.icono }}"></i></span>
     
                 <div class="info-box-content">
-                <span class="info-box-text">Segmento</span>
+                <span class="info-box-text">{{vencimiento.nombre}}</span>
                 <span class="info-box-number">{{vencimiento.valMin}} -  {{vencimiento.valMax}} </span>
             
                 <a href="#" class="small-box-footer" onclick="javascript:buscar({{vencimiento.id}})">
@@ -52,6 +52,9 @@
         
     </div>
     </section>
+    <div class="alert alert-{{vencimientoSeleccionado.color}}" role="alert">
+        <h4 class="alert-heading"> {{vencimientoSeleccionado.nombre}}</h4>
+    </div>
 
     <form action="" method="get" class="frmBuscar">
         {{ include('filtro.html.twig') }}
@@ -179,7 +182,7 @@
         $('#bFecha').daterangepicker({
         
             "drops": "down",
-            "startDate":"{{dateInicio}}",
+            "startDate":"{{sesion.getEmpresaActual.fechaIngreso|date('Y-m-d')}}",
             "endDate": "{{dateFin}}",
             "locale": {
                 "format": "YYYY-MM-DD",

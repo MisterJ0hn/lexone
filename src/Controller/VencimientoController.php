@@ -7,6 +7,7 @@ use App\Form\VencimientoType;
 use App\Repository\EmpresaRepository;
 use App\Repository\VencimientoRepository;
 use Symfony\Bundle\FrameworkBundle\Controller\AbstractController;
+use Symfony\Component\Form\Extension\Core\Type\ChoiceType;
 use Symfony\Component\HttpFoundation\Request;
 use Symfony\Component\HttpFoundation\Response;
 use Symfony\Component\Routing\Annotation\Route;
@@ -36,6 +37,14 @@ class VencimientoController extends AbstractController
         $vencimiento = new Vencimiento();
         $vencimiento->setEmpresa($empresaRepository->find($user->getEmpresaActual()));
         $form = $this->createForm(VencimientoType::class, $vencimiento);
+         $form->add('color', ChoiceType::class, [
+            'choices' => [
+                'Warning' => 'Warning',
+                'Success' => 'Success',
+                'danger' => 'danger',
+            ],
+            'attr' => ['class' => 'form-control'],
+        ]);
         $form->handleRequest($request);
 
         if ($form->isSubmitted() && $form->isValid()) {
@@ -67,7 +76,21 @@ class VencimientoController extends AbstractController
      */
     public function edit(Request $request, Vencimiento $vencimiento): Response
     {
+        $user=$this->getUser();
+        if($vencimiento->getEmpresa()->getId() !== $user->getEmpresaActual()){
+            throw $this->createAccessDeniedException("No tienes permiso para editar este vencimiento");
+        }
         $form = $this->createForm(VencimientoType::class, $vencimiento);
+        $form->add('color', ChoiceType::class, [
+            'choices' => [
+                'Amarillo' => 'warning',
+                'Verde' => 'success',
+                'Rojo' => 'danger',
+            ],
+            'attr' => ['class' => 'form-control'],
+        ]);
+        $form->add('nombre');
+        $form->add('montoMax');
         $form->handleRequest($request);
 
         if ($form->isSubmitted() && $form->isValid()) {

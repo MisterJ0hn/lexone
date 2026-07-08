@@ -99,7 +99,7 @@ class PagoRepository extends ServiceEntityRepository
         $query->join('a.cuenta','cu');
         if(!is_null($empresa)){
             
-            $query->andWhere('cu.empresa = '.$empresa);
+            $query->andWhere('a.empresa = '.$empresa);
         }
         if(!is_null($usuario)){
             

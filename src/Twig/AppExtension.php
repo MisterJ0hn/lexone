@@ -124,7 +124,7 @@ class AppExtension extends AbstractExtension
         }
     
         
-        return "<p class='$color' ><i class='$icono' ></i></p>";
+        return "<p class='text-$color' ><i class='$icono' ></i></p>";
     }
 
     /**
@@ -178,7 +178,7 @@ class AppExtension extends AbstractExtension
         }
     
         
-        return "<p class='$color' ><i class='$icono' ></i></p>";
+        return "<p class='text-$color' ><i class='$icono' ></i></p>";
     }
     public function ultimoPago($contrato){
         $em=$this->container->get('doctrine');

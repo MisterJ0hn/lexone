@@ -75,10 +75,11 @@ class CobranzaControllerold extends AbstractController
         if($user->getUsuarioTipo()->getId() == 1 || $user->getUsuarioTipo()->getId()==3){
             $otros=" 1=1 ";
         }
-       
+        $primerVencimiento=$vencimientoRepository->findOneBy(['empresa'=>$user->getEmpresaActual(),'soloPorAdmin'=>false],['valMin'=>'ASC']);
+
         $fecha=null;
         $error='';
-        $status=1;
+        $status=$primerVencimiento->getId();
         $error_toast="";
         
        
@@ -111,10 +112,9 @@ class CobranzaControllerold extends AbstractController
                     $otros=' DATEDIFF(now(),co.proximoVencimiento) >= '.$vencimiento->getValMin().' and c.monto>='.$vencimiento->getMontoMax();
                         
                 }
-               // error_log("\n otros : ".$otros,3,"/home/micrm.cl/test/TokuWebhook_log");
+             
                 
             }
-            //error_log("\n otros : ".$otros,3,"/home/micrm.cl/test/TokuWebhook_log");
             if(null !== $request->query->get('bFiltro') && $request->query->get('bFiltro')!=''){
                 $filtro=$request->query->get('bFiltro');
             }
@@ -142,22 +142,22 @@ class CobranzaControllerold extends AbstractController
             case 8:
             case 13:
             
-                $query=$cuotaRepository->findVencimiento(null,null,$compania,$filtro,null,true,$fecha, true,true);
-                $companias=$cuentaRepository->findByPers(null,$user->getEmpresaActual());
+                $query=$cuotaRepository->findVencimiento(null,$user->getEmpresaActual(),$compania,$filtro,null,true,$fecha, true,true);
+                $companias=$cuentaRepository->findByPers(null);
                 break;
             case 7://tramitador
-                $query=$cuotaRepository->findVencimiento($user->getId(),null,$compania,$filtro,7,true,$fecha,true,true);
-                $companias=$cuentaRepository->findByPers(null,$user->getEmpresaActual());
+                $query=$cuotaRepository->findVencimiento($user->getId(),$user->getEmpresaActual(),$compania,$filtro,7,true,$fecha,true,true);
+                $companias=$cuentaRepository->findByPers(null);
                 break;
             case 6: //abogado
-                $query=$cuotaRepository->findVencimiento($user->getId(),null,$compania,$filtro,6,true,$fecha, true,true);
-                $companias=$cuentaRepository->findByPers(null,$user->getEmpresaActual());
+                $query=$cuotaRepository->findVencimiento($user->getId(),$user->getEmpresaActual(),$compania,$filtro,6,true,$fecha, true,true);
+                $companias=$cuentaRepository->findByPers(null);
                 break;
             case 11://Administrativo
 
                 //$query=$contratoRepository->findByPers(null,$user->getEmpresaActual(),$compania,$filtro,null,$fecha,true);
-                $query=$cuotaRepository->findVencimiento(null,null,$compania,$filtro,null,true,$fecha, true,true);
-                $companias=$cuentaRepository->findByPers(null,$user->getEmpresaActual());
+                $query=$cuotaRepository->findVencimiento(null,$user->getEmpresaActual(),$compania,$filtro,null,true,$fecha, true,true);
+                $companias=$cuentaRepository->findByPers(null);
             break;
             case 12://Cobradores
                 $lotes=array();
@@ -174,21 +174,21 @@ class CobranzaControllerold extends AbstractController
                     $fecha.="$and co.idLote is null ";
                 }
                 
-                $query=$cuotaRepository->findVencimiento(null,null,null,$filtro,null,true,$fecha,true,true);
-                $companias=$cuentaRepository->findByPers(null,$user->getEmpresaActual());
+                $query=$cuotaRepository->findVencimiento(null,$user->getEmpresaActual(),null,$filtro,null,true,$fecha,true,true);
+                $companias=$cuentaRepository->findByPers(null);
                 break;
             
             case 1://administrador y jefes    
             case 3:
                 $vencimientos=$vencimientoRepository->findBy(['empresa'=>$user->getEmpresaActual()],["valMin"=>'ASC']);
-                $query=$cuotaRepository->findVencimiento(null,null,$compania,$filtro,null,true,$fecha, true,true);
+                $query=$cuotaRepository->findVencimiento(null,$user->getEmpresaActual(),$compania,$filtro,null,true,$fecha, true,true);
                 $queryTotales=$cuotaRepository->findVencimientoGroup(null,null,$compania,$filtro,null,true,$fecha, true,true);
-                $companias=$cuentaRepository->findByPers(null,$user->getEmpresaActual());
+                $companias=$cuentaRepository->findByPers(null);
 
                 break;
             default:
                 //$query=$contratoRepository->findByPers(null,null,$compania,$filtro,null,$fecha,true);
-                $query=$cuotaRepository->findVencimiento(null,null,null,$filtro,null,true,$fecha,true,true);
+                $query=$cuotaRepository->findVencimiento(null,$user->getEmpresaActual(),null,$filtro,null,true,$fecha,true,true);
                 $companias=$cuentaRepository->findByPers(null);
                 
             break;
@@ -268,27 +268,27 @@ class CobranzaControllerold extends AbstractController
             case 4:
             case 8:
             case 12:
-                $query=$cuotaRepository->findVencimiento(null,null,null,$filtro,7,false,$fecha);
-                $companias=$cuentaRepository->findByPers(null,$user->getEmpresaActual());
+                $query=$cuotaRepository->findVencimiento(null,$user->getEmpresaActual(),null,$filtro,7,false,$fecha);
+                $companias=$cuentaRepository->findByPers(null               );
                 break;
             case 7://tramitador
-                $query=$cuotaRepository->findVencimiento($user->getId(),null,null,$filtro,7,false,$fecha);
-                $companias=$cuentaRepository->findByPers(null,$user->getEmpresaActual());
+                $query=$cuotaRepository->findVencimiento($user->getId(),$user->getEmpresaActual(),null,$filtro,7,false,$fecha);
+                $companias=$cuentaRepository->findByPers(null);
                 break;
             case 6: //abogado
-                $query=$cuotaRepository->findVencimiento($user->getId(),null,null,$filtro,6,false,$fecha);
-                $companias=$cuentaRepository->findByPers(null,$user->getEmpresaActual());
+                $query=$cuotaRepository->findVencimiento($user->getId(),$user->getEmpresaActual(),null,$filtro,6,false,$fecha);
+                $companias=$cuentaRepository->findByPers(null);
                 break;
             case 11://Administrativo
                 //$query=$contratoRepository->findByPers(null,$user->getEmpresaActual(),$compania,$filtro,null,$fecha,true);
-                $query=$cuotaRepository->findVencimiento(null,null,null,$filtro,null,false,$fecha);
-                $companias=$cuentaRepository->findByPers(null,$user->getEmpresaActual());
+                $query=$cuotaRepository->findVencimiento(null,$user->getEmpresaActual(),null,$filtro,null,false,$fecha);
+                $companias=$cuentaRepository->findByPers(null);
 
                 break;
             
             default:
                 //$query=$contratoRepository->findByPers(null,null,$compania,$filtro,null,$fecha,true);
-                $query=$cuotaRepository->findVencimiento($user->getId(),null,null,$filtro,null,false,$fecha);
+                $query=$cuotaRepository->findVencimiento($user->getId(),$user->getEmpresaActual(),null,$filtro,null,false,$fecha);
                 $companias=$cuentaRepository->findByPers(null);
                 
             break;

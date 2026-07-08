@@ -125,7 +125,7 @@
         $('#bFecha').daterangepicker({
         
             "drops": "down",
-            "startDate":"{{dateInicio}}",
+            "startDate":"{{sesion.getEmpresaActual.fechaIngreso|date('Y-m-d')}}",
             "endDate": "{{dateFin}}",
             "locale": {
                 "format": "YYYY-MM-DD",

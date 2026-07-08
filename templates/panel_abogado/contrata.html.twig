@@ -75,13 +75,14 @@
 		{{form_row(form.situacionLaboral,{'label':false,'attr':{'class':'form-control'}})}}
     </div>
     <div class="col-sm-12 col-md-3">
+        <small class="text-muted">Reunión</small>
+		{{form_row(form.reunion,{'label':false,'attr':{'class':'form-control'}})}}
+    </div>
+    <div class="col-sm-12 col-md-3">
         <small class="text-muted">Clave única</small>
 		{{form_row(form.claveUnica,{'label':false,'attr':{'class':'form-control','autocomplete':"ÑÖcompletes"}})}}
     </div>
-    <div class="col-sm-12 col-md-3 ocultar-campo">
-        <small class="text-muted">Reunion</small>
-		{{form_row(form.reunion,{'label':false,'attr':{'class':'form-control'}})}}
-    </div>
+    
 </div>
 <hr class="card-outline card-info">
 <h4>Honorarios</h4>
@@ -201,9 +202,26 @@
                     <option>Seleccione Servicio</option>
                 </select>
             </div>    
-            <div class="col-sm-12 col-md-3 ">
-                <input type="text" name="txtNombreCausa" placeholder="Id Causa" class="form-control txtNombreCausa"  size="13" maxlength="13">
-                <small class="text-muted">Caracteres max. 13</small>
+            <div class="col-sm-12 col-md-4">
+                <div class="row">
+                    <div class="col-sm-12 col-md-3 ml-0 mr-0 pl-0 pr-0 letras">
+                        <input type="text" name="txtLetra" placeholder="Letra" class="form-control txtLetra" size="3" maxlength="10"> 
+                        
+                    </div>
+                    <div class="col-sm-12 col-md-1 ml-0 mr-0 pl-0 pr-0" align="center">
+                        -
+                    </div>
+                    <div class="col-sm-12 col-md-3 ml-0 mr-0 pl-0 pr-0">
+                        <input type="text" name="txtRol" placeholder="N°" class="form-control txtRol" size="6" maxlength="255">
+                    </div>
+                    <div class="col-sm-12 col-md-1 ml-0 mr-0 pl-0 pr-0" align="center">
+                        -
+                    </div>
+                    <div class="col-sm-12 col-md-3 ml-0 mr-0 pl-0 pr-0">
+                        <input type="text" name="txtAnio" placeholder="Año" class="form-control txtAnio" size="4" maxlength="4">
+                    </div>
+                </div>
+               <small class="text-muted">Formato: Letra-Rol-Año</small>
             </div> 
             <div class="col-sm-12 col-md-2 ">
                 <input type="text" name="txtCaratulado" placeholder="Caratulado" class="form-control txtCaratulado" size="30" maxlength="30">
@@ -228,11 +246,29 @@
     
         </div>
         <div class="card-body" >
-             <div id="estrategiasJuridicas">
-             
-             </div>
-             <div class="loading"></div>
-        </div>  
+
+            <div id="estrategiasJuridicas">
+                <div class="table-responsive ">
+                    <table class="table table-head-fixed text-nowrap table-striped table-sm">
+                        <thead>
+                            <tr>
+                                <th>Id Servicio</th>
+                                <th>Servicio</th>
+                                <th>Causa/Rol</th>
+                                <th>Caratulado</th>
+                                <th>Juzgado</th>
+                                <th></th>
+                            </tr>
+                        </thead>
+                        <tbody class="detalle_causas">
+
+                        </tbody>
+                    </table>
+                </div>                    
+                    
+            </div>
+            <div class="loading"></div>
+        </div> 
 
 
 <!--    

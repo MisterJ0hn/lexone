@@ -111,15 +111,15 @@
                 {{form_row(form.situacionLaboral,{'label':false,'attr':{'class':'form-control'}})}}
                 
             </div>
-           
+           <div class="col-sm-12 col-md-3">
+                <small class="text-muted">Reunión</small>
+                {{form_row(form.reunion,{'label':false,'attr':{'class':'form-control'}})}}
+            </div>
             <div class="col-sm-12 col-md-3">
                 <small class="text-muted">Clave única</small>
                 {{form_row(form.claveUnica,{'label':false,'attr':{'class':'form-control','autocomplete':"ÑÖcompletes"}})}}
             </div>
-            <div class="col-sm-12 col-md-3 ocultar-campo">
-                <small class="text-muted">Reunión</small>
-                {{form_row(form.reunion,{'label':false,'attr':{'class':'form-control'}})}}
-            </div>
+            
         </div>
 
         <h4>Datos Contrato</h4>
