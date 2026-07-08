@@ -321,7 +321,7 @@ class JefeProcesosController extends AbstractController
     {
         $this->denyAccessUnlessGranted('full','jefe_procesos');
         if ($this->isCsrfTokenValid('delete'.$usuario->getId(), $request->request->get('_token'))) {
-            $usuarioRepository->eliminarUsername($usuario);
+            $usuarioRepository->respaldarUsername($usuario);
             $entityManager = $this->getDoctrine()->getManager();
             $usuario->setEstado(0);
             $entityManager->persist($usuario);
