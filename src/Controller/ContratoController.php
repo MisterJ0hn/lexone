@@ -894,8 +894,8 @@ class ContratoController extends AbstractController
         ]);*/
         } catch (Exception $e) {
             error_log("Error generando PDF: " . $e->getMessage());
-            echo "Error al generar el PDF";
-            exit;
+            $this->addFlash('error', "Error al generar el PDF:" . $e->getMessage());
+           
         }
 
         return $this->redirectToRoute('contrato_index');

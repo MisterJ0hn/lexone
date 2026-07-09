@@ -9,9 +9,12 @@ use App\Entity\CuentaMateria;
 use App\Entity\Empresa;
 use App\Form\MateriaType;
 use App\Repository\ContratoRepository;
+use App\Repository\CorteRepository;
 use App\Repository\CuentaMateriaRepository;
+use App\Repository\MateriaCorteRepository;
 use App\Repository\MateriaRepository;
 use Symfony\Bundle\FrameworkBundle\Controller\AbstractController;
+use Symfony\Component\HttpFoundation\JsonResponse;
 use Symfony\Component\HttpFoundation\Request;
 use Symfony\Component\HttpFoundation\Response;
 use Symfony\Component\Routing\Annotation\Route;
@@ -127,6 +130,22 @@ class MateriaController extends AbstractController
             'cuentas_sel'=>$materium->getCuentaMaterias(),
         ]);
     }
+     /**
+     * @Route("/{id}/causa_letras", name="materia_causa_letras", methods={"GET"})
+     */
+    public function letras(Materia $materia
+                            ): JsonResponse    
+    {
+       
+        $letras=[];
+        if($materia->getCausaLetras()->count()==0){
+            return new JsonResponse($letras,400);
+        }
+        foreach ($materia->getCausaLetras() as $letra) {
+            $letras[]=$letra->getNombre();
+        }
+        return new JsonResponse($letras,200);
+    }
     /**
      * @Route("/{id}/combo", name="materia_combo", methods={"GET","POST"})
      */
@@ -137,6 +156,21 @@ class MateriaController extends AbstractController
         return $this->render('materia/combo.html.twig', [
             'cuenta_materias' => $cuentaMateriaRepository->findBy(['cuenta'=>$cuenta,'estado'=>1]),
             
+        ]);
+    }
+    
+     /**
+     * @Route("/{id}/corte_combo", name="materia_corte_combo", methods={"GET","POST"})
+     */
+    public function corteCombo(Cuenta $cuenta, 
+                            CorteRepository $corteRepository, 
+                            CuentaMateriaRepository $cuentaMateriaRepository, 
+                            MateriaCorteRepository $materiaCorteRepository): Response
+    {
+        $cuentaMateria = $cuentaMateriaRepository->findOneBy(["cuenta"=>$cuenta->getId()]);
+        $materiaCortes = $materiaCorteRepository->findBy(['materia'=>$cuentaMateria->getMateria()]);    
+        return $this->render('materia/comboCorte.html.twig', [
+            'cortes' => $materiaCortes
         ]);
     }
 

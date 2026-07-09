@@ -105,8 +105,10 @@ class AnexoController extends AbstractController
             $entityManager->persist($contratoAnexo);
             $entityManager->flush();
 
-            $submaterias=$request->request->get('hdSubMateria');
-            $nombrecausas=$request->request->get('hdNombreCausa');
+           $submaterias=$request->request->get('hdSubMateria');
+            $letra = $request->request->get('hdLetraCausa');
+            $rol = $request->request->get('hdRolCausa');
+            $anio = $request->request->get('hdAnioCausa');
             $caratulados=$request->request->get('hdCaratulado');
             $hdjuzgados=$request->request->get('hdJuzgado');
 
@@ -122,8 +124,14 @@ class AnexoController extends AbstractController
                 $causa->setAgenda($contrato->getAgenda());
                // echo $contratoAnexo->getId();
                 $causa->setAnexo($contratoAnexoRepository->find($contratoAnexo->getId()));
-                if(null !== $nombrecausas[$i]){
-                    $causa->setIdCausa($nombrecausas[$i]);
+                if(null !== $letra[$i]){
+                    $causa->setLetra($letra[$i]);
+                }
+                if(null !== $rol[$i]){
+                    $causa->setRol($rol[$i]);
+                }
+                if(null !== $anio[$i] && $anio[$i]!=="" ){
+                    $causa->setAnio($anio[$i]);
                 }
                 if(null !== $caratulados[$i]){
                     $causa->setCausaNombre($caratulados[$i]);
@@ -132,12 +140,31 @@ class AnexoController extends AbstractController
                     $causa->setMateriaEstrategia($materiaEstrategiaRepository->find($submaterias[$i]));
                 }
                 if(null !== $hdjuzgados[$i]){
-                    $causa->setJuzgadoCuenta($juzgadoCuentaRepository->find($hdjuzgados[$i]));
+                    $juzgado=$juzgadoRepository->find($hdjuzgados[$i]);
+                    $causa->setJuzgado($juzgado);
+                    if($juzgado){                
+                        if($juzgado->getCorte()!=null){
+                            $causa->setCorte($juzgado->getCorte());
+                        }
+                    }
                 }
+
                 
                 $entityManager->persist($causa);
                 $entityManager->flush();
 
+               /* //$contrato->setVigenciaUltAnexo($contratoAnexo->getVigencia());
+                //$contrato->setFechaCreacionUltAnexo($contratoAnexo->getFechaCreacion());
+                $entityManager->persist($contrato);
+                $entityManager->flush();
+                
+                
+                //$etapa_pendiente = $lineaTiempoEtapasRepository->obtenerEtapaPendiente($causa->getId(),$causa->getMateriaEstrategia()->getEstrategiaJuridica()->getLineaTiempo()->getId());
+                //if($etapa_pendiente){
+                //    $causa->setEtapaPendiente($etapa_pendiente->getNombre());
+                //}*/
+                 $entityManager->persist($causa);
+                $entityManager->flush();
             }
 
 

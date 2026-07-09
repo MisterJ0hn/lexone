@@ -44,13 +44,16 @@ class Materia
      * @ORM\OneToMany(targetEntity=Cartera::class, mappedBy="materia")
      */
     private $carteras;
-
+     /**
+     * @ORM\OneToMany(targetEntity=CausaLetra::class, mappedBy="materia")
+     */
+    private $causaLetras;
     public function __construct()
     {
         $this->cuentaMaterias = new ArrayCollection();
         $this->materiaEstrategias = new ArrayCollection();
         $this->carteras = new ArrayCollection();
-        
+        $this->causaLetras = new ArrayCollection();
     }
 
     public function getId(): ?int
@@ -170,6 +173,35 @@ class Materia
             // set the owning side to null (unless already changed)
             if ($cartera->getMateria() === $this) {
                 $cartera->setMateria(null);
+            }
+        }
+
+        return $this;
+    }
+    /**
+     * @return Collection<int, CausaLetra>
+     */
+    public function getCausaLetras(): Collection
+    {
+        return $this->causaLetras;
+    }
+
+    public function addCausaLetra(CausaLetra $causaLetra): self
+    {
+        if (!$this->causaLetras->contains($causaLetra)) {
+            $this->causaLetras[] = $causaLetra;
+            $causaLetra->setMateria($this);
+        }
+
+        return $this;
+    }
+
+    public function removeCausaLetra(CausaLetra $causaLetra): self
+    {
+        if ($this->causaLetras->removeElement($causaLetra)) {
+            // set the owning side to null (unless already changed)
+            if ($causaLetra->getMateria() === $this) {
+                $causaLetra->setMateria(null);
             }
         }
 

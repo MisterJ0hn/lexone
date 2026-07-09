@@ -33,6 +33,7 @@ use App\Repository\ModuloPerRepository;
 use App\Repository\DiasPagoRepository;
 use App\Repository\EmpresaRepository;
 use App\Repository\LotesRepository;
+use App\Repository\MateriaEstrategiaRepository;
 use App\Repository\MateriaRepository;
 
 use App\Repository\ReunionRepository;
@@ -354,7 +355,7 @@ class PanelAbogadoController extends AbstractController
                             ComunaRepository $comunaRepository,
                             CiudadRepository $ciudadRepository,
                             ReunionRepository $reunionRepository,
-                      
+                            MateriaEstrategiaRepository $materiaEstrategiaRepository,
                             LotesRepository $lotesRepository,
                             CuentaMateriaRepository $cuentaMateriaRepository,
                             CarteraRepository $carteraRepository,
@@ -558,41 +559,58 @@ class PanelAbogadoController extends AbstractController
             foreach ($materias as $materia) {
                 $materia_id=$materia->getMateria()->getId();
             }
-            /*$cartera=$carteraRepository->findPrimerDisponible($materia_id);
-
-            if(null == $cartera){
-                //si no hay carteras para utilizar, se setean en false todos para poder utilizar...
-                //$lotes=$lotesRepository->findBy(['empresa'=>$user->getEmpresaActual(),'estado'=>true]);
-                $carteras=$carteraRepository->findBy(['materia'=>$materia_id,'estado'=>true]);
-
-                foreach($carteras as $_cartera){
-                    $_cartera->setUtilizado(false);
-                    $entityManager->persist($_cartera);
-                    $entityManager->flush();
+           
+            
+            $submaterias=$request->request->get('hdSubMateria');
+            $letra = $request->request->get('hdLetraCausa');
+            $rol = $request->request->get('hdRolCausa');
+            $anio = $request->request->get('hdAnioCausa');
+            $caratulados=$request->request->get('hdCaratulado');
+            $hdjuzgados=$request->request->get('hdJuzgado');
+            $countCausa=count($submaterias);
+            for ($i=0; $i < $countCausa ; $i++) { 
+                
+                $causa=new Causa();
+                $causa->setEstado(1);
+                $causa->setAgenda($contrato->getAgenda());
+            // echo $contratoAnexo->getId();
+                //$causa->setAnexo($contratoAnexoRepository->find($contratoAnexo->getId()));
+                if(null !== $letra[$i]){
+                    $causa->setLetra($letra[$i]);
+                }
+                if(null !== $rol[$i]){
+                    $causa->setRol($rol[$i]);
+                }
+                if(null !== $anio[$i] && $anio[$i]!=="" ){
+                    $causa->setAnio($anio[$i]);
+                }
+                if(null !== $caratulados[$i]){
+                    $causa->setCausaNombre($caratulados[$i]);
+                }
+                if(null !== $submaterias[$i]){
+                    $causa->setMateriaEstrategia($materiaEstrategiaRepository->find($submaterias[$i]));
+                }
+                if(null !== $hdjuzgados[$i]){
+                    $juzgado=$juzgadoRepository->find($hdjuzgados[$i]);
+                    $causa->setJuzgado($juzgado);
+                    if($juzgado){                
+                        if($juzgado->getCorte()!=null){
+                            $causa->setCorte($juzgado->getCorte());
+                        }
+                    }
                 }
 
-                //Buscamos nuevamente el primer disponible.
-                $cartera=$carteraRepository->findPrimerDisponible($materia_id);
-
-                $cartera->setUtilizado(true);
-                $entityManager->persist($cartera);
+                
+                $entityManager->persist($causa);
                 $entityManager->flush();
-            }else{
-                $cartera->setUtilizado(true);
-                $entityManager->persist($cartera);
-                $entityManager->flush();
+                //$etapa_pendiente = $lineaTiempoEtapasRepository->obtenerEtapaPendiente($causa->getId(),$causa->getMateriaEstrategia()->getEstrategiaJuridica()->getLineaTiempo()->getId());
+                //if($etapa_pendiente){
+                //    $causa->setEtapaPendiente($etapa_pendiente->getNombre());
+                //}
+                //$entityManager->persist($causa);
+                //$entityManager->flush();
             }
 
-            $usuarioCarteras=$usuarioCarteraRepository->findBy(['cartera'=>$cartera]);
-            foreach ($usuarioCarteras as $usuarioCartera) {
-                $contrato->setTramitador($usuarioCartera->getUsuario());
-            }
-            
-
-
-            $contrato->setCartera($cartera);
-            $contrato->setCarteraOrden($cartera->getNombre());
-            */
             $contrato->setTramitador($user);
 
             $entityManager->persist($contrato);

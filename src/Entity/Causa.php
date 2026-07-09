@@ -63,23 +63,87 @@ class Causa
      */
     private $anexo;
 
-   
-
     /**
      * @ORM\OneToMany(targetEntity=CausaObservacion::class, mappedBy="causa")
      */
     private $causaObservacions;
 
-    /**
+     /**
      * @ORM\Column(type="datetime", nullable=true)
      */
     private $fechaUltimoIngreso;
 
+    /**
+     * @ORM\Column(type="boolean", nullable=true)
+     */
+    private $causaFinalizada;
+    /**
+     * @ORM\Column(type="datetime", nullable=true)
+     */
+    private $fechaFinalizado;
+
+    /**
+     * @ORM\OneToMany(targetEntity=DetalleCuaderno::class, mappedBy="causa", orphanRemoval=true)
+     */
+    private $detalleCuadernos;
+
+    /**
+     * @ORM\OneToMany(targetEntity=EstrategiaJuridicaReporteArchivos::class, mappedBy="causa")
+     */
+    private $estrategiaJuridicaReporteArchivos;
+
+    /**
+     * @ORM\Column(type="string", length=10, nullable=true)
+     */
+    private $letra;
+
+    /**
+     * @ORM\Column(type="string", length=255, nullable=true)
+     */
+    private $rol;
+
+    /**
+     * @ORM\Column(type="integer", nullable=true)
+     */
+    private $anio;
+
+    /**
+     * @ORM\ManyToOne(targetEntity=Corte::class, inversedBy="causas")
+     */
+    private $corte;
+
+    /**
+     * @ORM\ManyToOne(targetEntity=Juzgado::class)
+     */
+    private $juzgado;
+
+    /**
+     * @ORM\OneToMany(targetEntity=PjudCausa::class, mappedBy="causa")
+     */
+    private $pjudCausas;
+
+    /**
+     * @ORM\Column(type="boolean", nullable=true)
+     */
+    private $estadoParaPjud;
+
+    /**
+     * @ORM\Column(type="string", length=50, nullable=true)
+     */
+    private $estadoConsultaPjud;
+
+    /**
+     * @ORM\Column(type="string", length=255, nullable=true)
+     */
+    private $etapaPendiente;
+
     public function __construct()
     {
         $this->lineaTiempoTerminadas = new ArrayCollection();
-        
         $this->causaObservacions = new ArrayCollection();
+        $this->detalleCuadernos = new ArrayCollection();
+        $this->estrategiaJuridicaReporteArchivos = new ArrayCollection();
+        $this->pjudCausas = new ArrayCollection();
     }
 
     public function getId(): ?int
@@ -201,6 +265,7 @@ class Causa
         return $this;
     }
 
+   
 
     /**
      * @return Collection|CausaObservacion[]
@@ -240,6 +305,215 @@ class Causa
     public function setFechaUltimoIngreso(?\DateTimeInterface $fechaUltimoIngreso): self
     {
         $this->fechaUltimoIngreso = $fechaUltimoIngreso;
+
+        return $this;
+    }
+
+    public function getCausaFinalizada(): ?bool
+    {
+        return $this->causaFinalizada;
+    }
+
+    public function setCausaFinalizada(?bool $causaFinalizada): self
+    {
+        $this->causaFinalizada = $causaFinalizada;
+
+        return $this;
+    }
+    public function getFechaFinalizado(): ?\DateTimeInterface
+    {
+        return $this->fechaFinalizado;
+    }
+
+    public function setFechaFinalizado(?\DateTimeInterface $fechaFinalizado): self
+    {
+        $this->fechaFinalizado = $fechaFinalizado;
+
+        return $this;
+    }
+
+    /**
+     * @return Collection<int, DetalleCuaderno>
+     */
+    public function getDetalleCuadernos(): Collection
+    {
+        return $this->detalleCuadernos;
+    }
+
+    public function addDetalleCuaderno(DetalleCuaderno $detalleCuaderno): self
+    {
+        if (!$this->detalleCuadernos->contains($detalleCuaderno)) {
+            $this->detalleCuadernos[] = $detalleCuaderno;
+            $detalleCuaderno->setCausa($this);
+        }
+
+        return $this;
+    }
+
+    public function removeDetalleCuaderno(DetalleCuaderno $detalleCuaderno): self
+    {
+        if ($this->detalleCuadernos->removeElement($detalleCuaderno)) {
+            // set the owning side to null (unless already changed)
+            if ($detalleCuaderno->getCausa() === $this) {
+                $detalleCuaderno->setCausa(null);
+            }
+        }
+
+        return $this;
+    }
+
+    /**
+     * @return Collection<int, EstrategiaJuridicaReporteArchivos>
+     */
+    public function getEstrategiaJuridicaReporteArchivos(): Collection
+    {
+        return $this->estrategiaJuridicaReporteArchivos;
+    }
+
+    public function addEstrategiaJuridicaReporteArchivo(EstrategiaJuridicaReporteArchivos $estrategiaJuridicaReporteArchivo): self
+    {
+        if (!$this->estrategiaJuridicaReporteArchivos->contains($estrategiaJuridicaReporteArchivo)) {
+            $this->estrategiaJuridicaReporteArchivos[] = $estrategiaJuridicaReporteArchivo;
+            $estrategiaJuridicaReporteArchivo->setCausa($this);
+        }
+
+        return $this;
+    }
+
+    public function removeEstrategiaJuridicaReporteArchivo(EstrategiaJuridicaReporteArchivos $estrategiaJuridicaReporteArchivo): self
+    {
+        if ($this->estrategiaJuridicaReporteArchivos->removeElement($estrategiaJuridicaReporteArchivo)) {
+            // set the owning side to null (unless already changed)
+            if ($estrategiaJuridicaReporteArchivo->getCausa() === $this) {
+                $estrategiaJuridicaReporteArchivo->setCausa(null);
+            }
+        }
+
+        return $this;
+    }
+
+    public function getLetra(): ?string
+    {
+        return $this->letra;
+    }
+
+    public function setLetra(?string $letra): self
+    {
+        $this->letra = $letra;
+
+        return $this;
+    }
+
+    public function getRol(): ?string
+    {
+        return $this->rol;
+    }
+
+    public function setRol(?string $rol): self
+    {
+        $this->rol = $rol;
+
+        return $this;
+    }
+
+    public function getAnio(): ?int
+    {
+        return $this->anio;
+    }
+
+    public function setAnio(?int $anio): self
+    {
+        $this->anio = $anio;
+
+        return $this;
+    }
+
+    public function getCorte(): ?Corte
+    {
+        return $this->corte;
+    }
+
+    public function setCorte(?Corte $corte): self
+    {
+        $this->corte = $corte;
+
+        return $this;
+    }
+
+    public function getJuzgado(): ?Juzgado
+    {
+        return $this->juzgado;
+    }
+
+    public function setJuzgado(?Juzgado $juzgado): self
+    {
+        $this->juzgado = $juzgado;
+
+        return $this;
+    }
+
+    /**
+     * @return Collection<int, PjudCausa>
+     */
+    public function getPjudCausas(): Collection
+    {
+        return $this->pjudCausas;
+    }
+
+    public function addPjudCausa(PjudCausa $pjudCausa): self
+    {
+        if (!$this->pjudCausas->contains($pjudCausa)) {
+            $this->pjudCausas[] = $pjudCausa;
+            $pjudCausa->setCausa($this);
+        }
+
+        return $this;
+    }
+
+    public function removePjudCausa(PjudCausa $pjudCausa): self
+    {
+        if ($this->pjudCausas->removeElement($pjudCausa)) {
+            // set the owning side to null (unless already changed)
+            if ($pjudCausa->getCausa() === $this) {
+                $pjudCausa->setCausa(null);
+            }
+        }
+
+        return $this;
+    }
+
+    public function getEstadoParaPjud(): ?bool
+    {
+        return $this->estadoParaPjud;
+    }
+
+    public function setEstadoParaPjud(?bool $estadoParaPjud): self
+    {
+        $this->estadoParaPjud = $estadoParaPjud;
+
+        return $this;
+    }
+
+    public function getEstadoConsultaPjud(): ?string
+    {
+        return $this->estadoConsultaPjud;
+    }
+
+    public function setEstadoConsultaPjud(?string $estadoConsultaPjud): self
+    {
+        $this->estadoConsultaPjud = $estadoConsultaPjud;
+
+        return $this;
+    }
+
+    public function getEtapaPendiente(): ?string
+    {
+        return $this->etapaPendiente;
+    }
+
+    public function setEtapaPendiente(?string $etapaPendiente): self
+    {
+        $this->etapaPendiente = $etapaPendiente;
 
         return $this;
     }

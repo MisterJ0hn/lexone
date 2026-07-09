@@ -1,0 +1,2 @@
+ALTER TABLE `causa` ADD `letra` VARCHAR(10) NULL AFTER `fecha_ultimo_ingreso`, ADD `anio` INT NULL AFTER `letra`, ADD `rol` VARCHAR(255) NULL AFTER `anio`, ADD `corte_id` INT NULL AFTER `rol`, ADD `estado_consulta_pjud` VARCHAR(50) NULL AFTER `corte_id`, ADD `estado_para_pjud` TINYINT(1) NULL AFTER `estado_consulta_pjud`, ADD `fecha_finalizado` DATE NULL AFTER `estado_para_pjud`, ADD `juzgado_id` INT NULL AFTER `fecha_finalizado`, ADD `etapa_pendiente` VARCHAR(255) NULL AFTER `juzgado_id`;
+ALTER TABLE `causa` ADD `causa_finalizada` TINYINT(1) NULL AFTER `etapa_pendiente`;

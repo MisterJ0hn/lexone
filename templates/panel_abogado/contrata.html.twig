@@ -227,15 +227,24 @@
                 <input type="text" name="txtCaratulado" placeholder="Caratulado" class="form-control txtCaratulado" size="30" maxlength="30">
                 <small class="text-muted">Caracteres max. 30</small>
             </div> 
-            <div class="col-sm-12 col-md-3">
+        </div>
+        <div class="row">
+            <div class="col-sm-12 col-md-5">
                 
+                <select name="corte" class="form-control corte">
+                    <option value=""> Seleccione Corte </option>
+                    
+                </select> 
+            </div>   
+            <div class="col-sm-12 col-md-6">
                 <select name="juzgado" class="form-control juzgado">
                     <option value=""> Seleccione Juzgado </option>
                     {% for juzgado in juzgados %}
                         <option value="{{juzgado.id}}">{{juzgado.nombre}}</option>
                     {% endfor %}
                 </select> 
-            </div>   
+            </div>  
+      
             <div class="col-sm-12 col-md-1">
                 <button type="button" class="btn btn-primary btn-agregar" onclick="javascript:agregarCausa()"><i class="fas fa-plus"></i></button>
 
@@ -301,7 +310,9 @@
         $('.select2').select2();
         
         cambiaAcreedores({{agenda.cuenta.id}});
+        
 
+        obtenerCortes({{agenda.cuenta.id}});
         //$('.textTotal').hide();
         //$('.divTotal').hide();
         $('.fecha-incorporacion').hide();
@@ -428,7 +439,7 @@
                 }
 
             });
-            listarCausas();
+             letrasCausa(value);
         }
       
 
@@ -440,63 +451,8 @@
     }
      
     
-    function agregarCausa(){
-
-        if($('.cboSubMateria').val()!=""){
-            $.ajax({
-                url:"{{path('causa_new',{'id':agenda.id})}}",
-                type: "get",
-                data:"txtNombreCausa="+$('.txtNombreCausa').val()+"&txtCaratulado="+$('.txtCaratulado').val()+"&juzgado="+$('.juzgado').val()+"&cboSubMateria="+$('.cboSubMateria').val(),
-                dataType: "html",
-                cache: false,
-                contentType: false,
-                processData: false,
-                async: true,
-                beforeSend: function(){
-                    $(".btn-agregar").attr("disabled", true);
-                    $("#contratoRoles").html(' <div class="overlay"><i class="fas fa-3x fa-sync-alt fa-spin"></i><div class="text-bold pt-2">Loading...</div></div>');
-
-                },
-                success:function(data){
-                    
-                    listarCausas();
-                    $('.txtNombreCausa').val("");
-                    $('.txtCaratulado').val("");
-                    $('.cboSubMateria').val("");
-                    $('.juzgado').val("");
-                    $(".btn-agregar").attr("disabled", false);
-                }
-        
-            });
-        }else{
-            alert("Debe ingresar un servicio");
-        }
-    }
-    function eliminarCausa(causa){
-        $.ajax({
-            url:"/causa/"+causa+"/delete",
-            type: "get",
-            cache: false,
-            contentType: false,
-            processData: false,
-            async: true,
-            beforeSend: function(){
-                $(".btn-agregar").attr("disabled", true);
-                $("#contratoRoles").html(' <div class="overlay"><i class="fas fa-3x fa-sync-alt fa-spin"></i><div class="text-bold pt-2">Loading...</div></div>');
-
-            },
-            success:function(data){
-                
-                listarCausas();
-                $('.txtNombreCausa').val("");
-                $('.txtCaratulado').val("");
-                $('.cboSubMateria').val("");
-                $('.juzgado').val("");
-                $(".btn-agregar").attr("disabled", false);
-            }
     
-        });
-    }
+    
     function listarCausas(){
         $.ajax({
             url:"{{path('causa_list',{'id':agenda.id})}}",
@@ -517,6 +473,79 @@
             });
 
     }
+
+    function letrasCausa(materia_id){
+        $.ajax({
+            url:"/materia/"+materia_id+"/causa_letras",
+            type: "get",
+            dataType: "json",
+            cache: false,
+            contentType: false,
+            processData: false,
+            async: true,
+            beforeSend: function(){
+            },
+            success:function(data){
+                console.log("data");
+                console.log(data);
+
+                var letras=data;
+                $('.letras').html('<select name="txtLetra" class="form-control txtLetra"><option value=""> Letra </option></select>');
+                $.each(letras,function(i,letra){
+                    $('.txtLetra').append('<option value="'+letra+'">'+letra+'</option>');
+                });
+
+            },error:function(error){
+                $(".letras").html('<input type="text" name="txtLetra" placeholder="Letra" class="form-control txtLetra" size="3" maxlength="10">');
+            }
+        });
+    }
+    item_causa=0;
+    function agregarCausa(){
+        console.log("inicia agregar causa");
+        if($('.cboSubMateria').val()!=""){
+               console.log("valida campos");
+            if($('.txtLetra').val()!="" || $('.txtRol').val()!="" || $('.txtAnio').val()!=""){
+                if(!/^\d+$/.test($('.txtAnio').val())){
+                    alert("El año debe contener solo números");
+                    return;
+                }
+                if(!/^\d+$/.test($('.txtRol').val())){
+                    alert("El rol debe contener solo números");
+                    return;
+                }
+                if($('.txtLetra').val()=="" || $('.txtRol').val()=="" || $('.txtAnio').val()==""){
+                    alert("Debe ingresar letra, rol y año completos");
+                    return;
+                }
+            }
+            $(".loading").html('');
+            console.log("agregar causas");
+            var item_id=Math.floor(Math.random() * 100);
+            var fieldHTML = "<tr class='causa-"+item_id+"'>"+
+                                "<td>"+$('.cboSubMateria').val()+"</td>"+
+                                "<td><input type='hidden' value='"+$('.cboSubMateria').val()+"' name='hdSubMateria[]'  >"+$('.cboSubMateria option:selected').text()+"</td>"+
+                                "<td><input type='hidden' value='"+$('.txtLetra').val()+"' name='hdLetraCausa[]'  >"+
+                                "<input type='hidden' value='"+$('.txtRol').val()+"' name='hdRolCausa[]'  >"+
+                                "<input type='hidden' value='"+$('.txtAnio').val()+"' name='hdAnioCausa[]'  >"
+                                +$('.txtLetra').val()+"-"+$('.txtRol').val()+"-"+$('.txtAnio').val()+"</td>"+
+                                "<td><input type='hidden' value='"+$('.txtCaratulado').val()+"' name='hdCaratulado[]'  >"+$('.txtCaratulado').val()+"</td>"+
+                                "<td><input type='hidden' value='"+$('.juzgado').val()+"' name='hdJuzgado[]'  >"+$('.juzgado option:selected').text()+"</td>"+
+                                "<td><button type='button' class='btn btn-danger' onclick='javascript:eliminarCausa("+item_id+")' ><i class='fas fa-trash'></i></button></td>"+
+                            "</tr>";
+
+            $(".detalle_causas").append(fieldHTML); 
+             item_causa++;
+        }else{
+            alert("Debe ingresar un servicio");
+            console.log("sin servicios");
+        }
+    }
+    function eliminarCausa(causa){  
+        $('.causa-'+causa).remove();
+        item_causa--;
+    }
+
     
     function validarut(){
         $('button').attr("disabled", true);
@@ -782,15 +811,37 @@
                 $(".cbosubmateria").append("<option>Seleccione Servicio</option>");
                
                 cambiaEstrategiaJuridica($(".cbomateria").val());
-                
+                obtenerCortes(valor);
+
                 $(".cboescritos").empty();
                 $("#estrategiasJuridicas").empty();
             }
-
-
         });
     }
-
+    function obtenerCortes(cuenta){
+        
+        $(".corte").show();
+        $.ajax({
+            url:"/materia/"+cuenta+"/corte_combo",
+            type: "post",
+            dataType: "html",
+            cache: false,
+            contentType: false,
+            processData: false,
+            async: true,
+            beforeSend: function(){
+                //$(".loading").html(' <div class="overlay"><i class="fas fa-3x fa-sync-alt fa-spin"></i><div class="text-bold pt-2">Loading...</div></div>');
+                    
+            },
+            success:function(data){
+                $(".corte").html(data);
+                //$(".loading").html('');
+                $(".juzgado").empty();
+                $(".juzgado").append("<option>Seleccione Juzgado</option>"); 
+            }
+        });
+        
+    }
     function cambiaAcreedores(cuenta){
 
         if(cuenta == 7){
@@ -818,6 +869,27 @@
             });
 
     }
+     $(".corte").on("change",function(){
+        $.ajax({
+                url:"/juzgado_cuenta/"+$(this).val()+"/corte_combo",
+                type: "post",
+                dataType: "html",
+                cache: false,
+                contentType: false,
+                processData: false,
+                async: true,
+                beforeSend: function(){
+                    //$(".loading").html(' <div class="overlay"><i class="fas fa-3x fa-sync-alt fa-spin"></i><div class="text-bold pt-2">Loading...</div></div>');
+                    
+                },
+                success:function(data){
+                    $(".juzgado").html(data);
+                    
+                }
+
+            });
+    });
+
     $('.emailCliente').inputmask({
         mask: "*{1,100}[.*{1,100}][.*{1,100}][.*{1,100}]@*{1,50}[.*{2,50}][.*{1,3}]",
         greedy: false,
