@@ -39,12 +39,14 @@ use App\Repository\CiudadRepository;
 use App\Repository\ComunaRepository;
 use App\Repository\ContratoAudiosRepository;
 use App\Repository\ContratoObservacionRepository;
+use App\Repository\CorteRepository;
 use App\Repository\CuentaMateriaRepository;
 use App\Repository\JuzgadoCuentaRepository;
 use App\Repository\LineaTiempoTerminadaRepository;
 
 use App\Repository\LineaTiempoEtapasRepository;
 use App\Repository\LineaTiempoObservacionRepository;
+use App\Repository\MateriaCorteRepository;
 use App\Repository\MateriaEstrategiaRepository;
 
 use App\Repository\UsuarioCarteraRepository;
@@ -970,6 +972,7 @@ class ContratoController extends AbstractController
     function lineaTiempo(Contrato $contrato, 
                         ModuloPerRepository $moduloPerRepository,
                         MateriaEstrategiaRepository $materiaEstrategiaRepository,
+                        MateriaCorteRepository $materiaCorteRepository,
                         CuentaMateriaRepository $cuentaMateriaRepository): Response
     {
         $this->denyAccessUnlessGranted('create','linea_tiempo');
@@ -984,7 +987,8 @@ class ContratoController extends AbstractController
             'pagina'=>$pagina->getNombre(),
             'juzgados' => $cuenta->getJuzgadoCuentas(),
             'servicios'=>$materiaEstrategiaRepository->findBy(['materia'=>$cuenta_materia->getMateria()->getId(),'estado'=>1]),
-            
+             'cortes'=>$materiaCorteRepository->findBy(['materia'=>$cuenta_materia->getMateria()->getId()]),
+            'materiaId'=>$cuenta_materia->getMateria()->getId(),
         ]);
     }
 
@@ -1111,20 +1115,35 @@ class ContratoController extends AbstractController
      */
     function modificarServicio(Causa $causa,Request $request,
                                 MateriaEstrategiaRepository $materiaEstrategiaRepository,
+                                JuzgadoRepository $juzgadoRepository,
+                                CorteRepository $corteRepository,
                                 JuzgadoCuentaRepository $juzgadoCuentaRepository)
     {
 
         
-        if($request->request->get('juzgado')!=null){
-            $causa->setJuzgadoCuenta($juzgadoCuentaRepository->find($request->request->get('juzgado')));
+        if($request->request->get('juzgado')!=null){            
+            $causa->setJuzgado($juzgadoRepository->find($request->request->get('juzgado')));
+           
         }
-        
+        if($request->request->get('corte')!=null){            
+            $causa->setCorte($corteRepository->find($request->request->get('corte')));           
+        }
         if($request->request->get('txtNombreCausa')!=null){
             $causa->setIdCausa($request->request->get('txtNombreCausa'));
         }
         
         if($request->request->get('txtCaratulado')!=null){
             $causa->setCausaNombre($request->request->get('txtCaratulado'));
+        }
+
+        if($request->request->get('txtLetra')!=null){
+            $causa->setLetra($request->request->get('txtLetra'));
+        }
+        if($request->request->get('txtRol')!=null){
+            $causa->setRol($request->request->get('txtRol'));
+        }
+        if($request->request->get('txtAnio')!=null){
+            $causa->setAnio($request->request->get('txtAnio'));
         }
 
         $entity=$this->getDoctrine()->getManager();
