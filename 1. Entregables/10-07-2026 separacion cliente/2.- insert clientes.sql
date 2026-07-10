@@ -1,0 +1,2 @@
+insert into cliente (`nombre`, `rut`, `correo`, `telefono`, `sexo`, `clave_unica`, `telefono_recado`, `direccion`, `contrato_id`) 
+select nombre, rut, email, telefono, sexo, clave_unica, telefono_recado, direccion, id from contrato;

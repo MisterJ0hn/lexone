@@ -53,8 +53,6 @@ class ContratoRepository extends ServiceEntityRepository
     
     public function findByPers($usuario=null,$empresa=null,$compania=null,$filtro=null,$agendador=null, $otros=null, $deuda = false)
     {
-
-
         $query=$this->createQueryBuilder('c');
         $query->join('c.agenda','a');
         $query->join('a.cuenta','cu');
@@ -71,7 +69,8 @@ class ContratoRepository extends ServiceEntityRepository
             $query->andWhere('a.agendador = '.$agendador);
         }
         if(!is_null($filtro)){ 
-            $query->andWhere("(c.nombre like '%$filtro%' or c.email like '%$filtro%' or c.telefono like '%$filtro%')")
+            $query->leftjoin('c.cliente','cli');
+            $query->andWhere("(cli.nombre like '%$filtro%' or cli.correo like '%$filtro%' or cli.telefono like '%$filtro%')")
          ;
 
         }
@@ -133,7 +132,8 @@ class ContratoRepository extends ServiceEntityRepository
             $query->andWhere('a.cuenta = '.$compania);
         }
         if(!is_null($filtro)){ 
-            $query->andWhere("(c.nombre like '%$filtro%' or c.email like '%$filtro%' or c.telefono like '%$filtro%')")         ;
+            $query->leftjoin('c.cliente','cli');
+            $query->andWhere("(cli.nombre like '%$filtro%' or cli.correo like '%$filtro%' or cli.telefono like '%$filtro%')")         ;
 
         }
         if(!is_null($otros)){ 
@@ -194,7 +194,8 @@ class ContratoRepository extends ServiceEntityRepository
             $query->andWhere('a.cuenta = '.$compania);
         }
         if(!is_null($filtro)){ 
-            $query->andWhere("(a.nombreCliente like '%$filtro%' or a.telefonoCliente like '%$filtro%' or a.emailCliente like '%$filtro%')")
+            $query->leftjoin('a.cliente','cli');
+            $query->andWhere("(cli.nombre like '%$filtro%' or cli.correo like '%$filtro%' or cli.telefono like '%$filtro%')")
          ;
 
         }
@@ -227,7 +228,8 @@ class ContratoRepository extends ServiceEntityRepository
             $query->andWhere('a.agendador = '.$agendador);
         }
         if(!is_null($filtro)){ 
-            $query->andWhere("(c.nombre like '%$filtro%')")
+            $query->leftjoin('c.cliente','cli');
+            $query->andWhere("(cli.nombre like '%$filtro%' or cli.correo like '%$filtro%' or cli.telefono like '%$filtro%')")
          ;
 
         }

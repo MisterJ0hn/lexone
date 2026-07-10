@@ -15,13 +15,8 @@
             <table class="table table-head-fixed text-nowrap table-striped table-sm">
                 <thead>
                     <tr>
-                       <!-- <th>{{ knp_pagination_sortable(cuotas, 'Folio', 'contrato.folio') }} {% if cuotas.isSorted('contrato.folio') %} <i class="fas fa-sort"></i>{% endif %}</th>
-                        <th>{{ knp_pagination_sortable(cuotas, 'Lote', 'contrato.lote') }} {% if cuotas.isSorted('contrato.lote') %} <i class="fas fa-sort"></i>{% endif %}</th>
-                        <th>{{ knp_pagination_sortable(cuotas, 'Sucursal', 'contrato.sucursal') }} {% if cuotas.isSorted('contrato.sucursal') %} <i class="fas fa-sort"></i>{% endif %}</th>
-                         <th>{{ knp_pagination_sortable(cuotas, 'Abogado', 'contrato.agenda.abogado') }} {% if cuotas.isSorted('contrato.agenda.abogado') %} <i class="fas fa-sort"></i>{% endif %}</th>
-                        <th>{{ knp_pagination_sortable(cuotas, 'Tramitador', 'contrato.tramitador') }} {% if cuotas.isSorted('contrato.tramitador') %} <i class="fas fa-sort"></i>{% endif %}</th>
-                        <th>Cobrador</th>-->
-                        <th>{{ knp_pagination_sortable(cuotas, 'Cliente', 'contrato.nombre') }} {% if cuotas.isSorted('contrato.nombre') %} <i class="fas fa-sort"></i>{% endif %}</th>
+  
+                        <th>{{ knp_pagination_sortable(cuotas, 'Cliente', 'contrato.cliente.nombre') }} {% if cuotas.isSorted('contrato.cliente.nombre') %} <i class="fas fa-sort"></i>{% endif %}</th>
                         <th style="text-align:center">{{ knp_pagination_sortable(cuotas, 'Rut', 'contrato.rut') }} {% if cuotas.isSorted('contrato.rut') %} <i class="fas fa-sort"></i>{% endif %}</th>
                         <th style="text-align:center">{{ knp_pagination_sortable(cuotas, 'Fecha Contrato', 'contrato.fechaCreacion') }} {% if cuotas.isSorted('contrato.fechaCreacion') %} <i class="fas fa-sort"></i>{% endif %}</th>
                         <!--<th>{{ knp_pagination_sortable(cuotas, 'Vencimiento', 'fechaPago') }} {% if cuotas.isSorted('fechaPago') %} <i class="fas fa-sort"></i>{% endif %}</th>-->
@@ -40,19 +35,9 @@
               
                 {% set contrato = cuota.contrato %}
                     <tr>
-                        <!--<td>{{ contrato.folio }}</td>
-                        <td align="center">{{ contrato.idLote.nombre|default('') }}</td>
-                        <td>{{ contrato.sucursal}}</td>
-                        <td>{{ contrato.agenda.abogado?contrato.agenda.abogado.nombre:'' }}</td>
-                        <td>{{ contrato.tramitador?contrato.tramitador.nombre:'' }}</td>
-                        <td>{% if contrato.idLote.usuarioLotes is defined %}
-                                {% for usuarioLote in contrato.idLote.usuarioLotes %}
-                                {{ usuarioLote.usuario }}
-                                {% endfor %}
-                            {% endif %}
-                        </td>-->
-                        <td >{{ contrato.nombre }}</td>
-                        <td align="center">{{ contrato.rut }}</td>
+
+                        <td >{{ contrato.cliente.nombre }}</td>
+                        <td align="center">{{ contrato.cliente.rut }}</td>
                         <td align="center">{{ contrato.fechaCreacion|date('d-m-Y H:i') }}</td>
                         <!--<td >{{ cuota.fechaPago|date('d-m-Y') }}</td>-->
                         <td align="center">{{ ultimoPago(contrato.id) ? ultimoPago(contrato.id) |date('d-m-Y H:i') : '' }}

@@ -114,7 +114,7 @@
                         <!--<td>{{ ticket.estado ? ticket.estado:'' }}</td>
                          <td>{{ ticket.contrato.folio }}</td>-->
                         <td>{{ ticket.origen.nombre }}</td>
-                        <td>{{ ticket.contrato.nombre }}</td>
+                        <td>{{ ticket.contrato.cliente.nombre }}</td>
                         <!--<td>{{ ticket.destino ? ticket.destino.nombre: '' }}</td>-->
                         <td>{{ ticket.encargado ? ticket.encargado.nombre: '' }}</td>
                         <td>{{ ticket.fechaNuevo ? ticket.fechaNuevo|date('Y-m-d H:i') : '' }}</td>

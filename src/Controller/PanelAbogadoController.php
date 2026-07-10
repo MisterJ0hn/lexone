@@ -8,6 +8,7 @@ use App\Entity\Usuario;
 use App\Entity\ContratoRol;
 use App\Entity\AgendaObservacion;
 use App\Entity\Causa;
+use App\Entity\Cliente;
 use App\Entity\Contrato;
 
 use App\Entity\Cuenta;
@@ -401,14 +402,14 @@ class PanelAbogadoController extends AbstractController
         if(null == $contrato){
             
             $contrato=new Contrato();
-            $contrato->setAgenda($agenda);
-            $contrato->setNombre($agenda->getNombreCliente());
-            $contrato->setTelefono($agenda->getTelefonoCliente());
-            $contrato->setEmail($agenda->getEmailCliente());
-            $contrato->setRut($agenda->getRutCliente());
-            $contrato->setTelefonoRecado($agenda->getTelefonoRecadoCliente());
-            $contrato->setReunion($agenda->getReunion());
-            $contrato->setCarteraOrden(0);
+            $cliente=new Cliente();
+            $cliente->setNombre($agenda->getNombreCliente());
+            $cliente->setTelefono($agenda->getTelefonoCliente());
+            $cliente->setCorreo($agenda->getEmailCliente());
+            $cliente->setRut($agenda->getRutCliente());
+            $cliente->setTelefonoRecado($agenda->getTelefonoRecadoCliente());
+            $contrato->setCliente($cliente);
+
             if(is_null($agenda->getCiudadCliente())){
                 $contrato->setCiudad(' ');
             }else{
@@ -422,7 +423,8 @@ class PanelAbogadoController extends AbstractController
         $contrato->setFechaPrimeraCuota(new \DateTime(date('Y-m-d')));
         $contrato->setVigencia($agenda->getCuenta()->getVigenciaContratos());
         $form = $this->createForm(ContratoType::class, $contrato, [
-            'action' =>$this->generateUrl('panel_abogado_contrata',['id'=>$agenda->getId()])
+            'action' =>$this->generateUrl('panel_abogado_contrata',['id'=>$agenda->getId()]),
+            'cliente' => $contrato->getCliente(),
         ]);
         $form->add('fechaPrimeraCuota',DateType::class,array('widget'=>'single_text','html5'=>false));
         $form->add('vigencia');
@@ -469,6 +471,21 @@ class PanelAbogadoController extends AbstractController
         
         if ($form->isSubmitted() && $form->isValid()) {
             //$this->getDoctrine()->getManager()->flush();
+            $entityManager = $this->getDoctrine()->getManager();
+
+            $cliente = $contrato->getCliente() ?? new Cliente();
+            $cliente->setNombre($form->get('nombre')->getData());
+            $cliente->setCorreo($form->get('email')->getData());
+            $cliente->setTelefono($form->get('telefono')->getData());
+            $cliente->setRut($form->get('rut')->getData());
+            $cliente->setClaveUnica($form->get('claveUnica')->getData());
+            $cliente->setDireccion($form->get('direccion')->getData());
+            $cliente->setTelefonoRecado($form->get('telefonoRecado')->getData());
+            $cliente->setSexo($request->request->get('cboSexo'));
+            $contrato->setCliente($cliente);
+            $entityManager->persist($cliente);
+
+
             $agenda->setStatus($agendaStatusRepository->find('7'));
             $contrato->setDiaPago($request->request->get('chkDiasPago'));
             $contrato->setFechaCreacion(new \DateTime(date("Y-m-d H:i:s")));
@@ -494,20 +511,18 @@ class PanelAbogadoController extends AbstractController
             $contrato->setCregion($regionRepository->find($request->request->get('cboRegion')));
             $contrato->setCciudad($ciudadRepository->find($request->request->get('cboCiudad')));
             $contrato->setCcomuna($comunaRepository->find($request->request->get('cboComuna')));
-            $contrato->setSexo($request->request->get('cboSexo'));
-
-            $entityManager = $this->getDoctrine()->getManager();
-
+           
             
             $entityManager->persist($contrato);
             $entityManager->flush();
 
            
 
-            $agenda->setNombreCliente($contrato->getNombre());
-            $agenda->setTelefonoCliente($contrato->getTelefono());
-            $agenda->setEmailCliente($contrato->getEmail());
+            $agenda->setNombreCliente($contrato->getCliente()->getNombre());
+            $agenda->setTelefonoCliente($contrato->getCliente()->getTelefono());
+            $agenda->setEmailCliente($contrato->getCliente()->getCorreo());
             $agenda->setFechaContrato($contrato->getFechaCreacion());
+
 
             $entityManager->persist($agenda);
             $entityManager->flush();

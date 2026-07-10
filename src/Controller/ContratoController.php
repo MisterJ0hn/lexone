@@ -14,6 +14,7 @@ use App\Entity\AgendaObservacion;
 use App\Entity\Cartera;
 use App\Entity\Causa;
 use App\Entity\CausaObservacion;
+use App\Entity\Cliente;
 use App\Entity\ContratoAudios;
 use App\Entity\ContratoObservacion;
 use App\Entity\LineaTiempoObservacion;
@@ -347,7 +348,7 @@ class ContratoController extends AbstractController
 
         $pagina=$moduloPerRepository->findOneByName('contrato',$user->getEmpresaActual());
         $juzgados=$juzgadoRepository->findAll();
-        $form = $this->createForm(ContratoType::class, $contrato);
+        $form = $this->createForm(ContratoType::class, $contrato,['cliente' => $contrato->getCliente()]);
         $form->add('fechaPrimeraCuota',DateType::class,array('widget'=>'single_text','html5'=>false));
         $form->add('vigencia');
         $form->add('pagoActual');
@@ -395,6 +396,8 @@ class ContratoController extends AbstractController
         }
         if ($form->isSubmitted() && $form->isValid()) {
             $this->getDoctrine()->getManager()->flush();
+            
+           
 
             $compania=$_POST['cboCompanias'];
             $contrato->setSucursal($sucursalRepository->find($request->request->get('cboSucursal')));
@@ -408,13 +411,25 @@ class ContratoController extends AbstractController
             $contrato->setSexo($request->request->get('cboSexo'));
             $entityManager = $this->getDoctrine()->getManager();
             $contrato->setPdf(null);
+
+             $cliente = $contrato->getCliente() ?? new Cliente();
+            $cliente->setNombre($form->get('nombre')->getData());
+            $cliente->setCorreo($form->get('email')->getData());
+            $cliente->setTelefono($form->get('telefono')->getData());
+            $cliente->setRut($form->get('rut')->getData());
+            $cliente->setClaveUnica($form->get('claveUnica')->getData());
+            $cliente->setDireccion($form->get('direccion')->getData());
+            $cliente->setTelefonoRecado($form->get('telefonoRecado')->getData());
+            $contrato->setCliente($cliente);
+            $entityManager->persist($cliente);
+
             $entityManager->persist($contrato);
             $entityManager->flush();
             
             $agenda=$contrato->getAgenda();
-            $agenda->setNombreCliente($contrato->getNombre());
-            $agenda->setTelefonoCliente($contrato->getTelefono());
-            $agenda->setEmailCliente($contrato->getEmail());
+            $agenda->setNombreCliente($contrato->getCliente()->getNombre());
+            $agenda->setTelefonoCliente($contrato->getCliente()->getTelefono());
+            $agenda->setEmailCliente($contrato->getCliente()->getCorreo());
             $agenda->setReunion($contrato->getReunion());
             $agenda->setCuenta($cuentaRepository->find($compania));
             $entityManager->persist($agenda);

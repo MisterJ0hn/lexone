@@ -1,7 +1,7 @@
         <div class="card card-outline collapsed-card">
     <div class="card-header">
         <!--<h1>Folio: {{contrato.folio}}</h1>-->
-        <h1 class="card-title"><strong>{{contrato.nombre}}\{{contrato.agenda.cuenta.nombre}}{% if causa is defined %}
+        <h1 class="card-title"><strong>{{contrato.cliente.nombre}}\{{contrato.agenda.cuenta.nombre}}{% if causa is defined %}
             \{{causa.materiaEstrategia.estrategiaJuridica}}
         {% endif %}  </strong></h1>
         <div class="card-tools">
@@ -33,23 +33,23 @@
             
             <div class="col-sm-12 col-md-4">
                 <small class="text-muted">Rut Cliente</small><br>
-                <label>{{contrato.rut}}</label>
+                <label>{{contrato.cliente.rut}}</label>
             </div>
             <div class="col-sm-12 col-md-4">
                 <small class="text-muted">Teléfono Cliente</small><br>
-                <label>{{contrato.telefono}}</label>
+                <label>{{contrato.cliente.telefono}}</label>
             </div>
            <!-- <div class="col-sm-12 col-md-4">
                 <small class="text-muted">Teléfono Recado Cliente</small><br>
-                <label>{{contrato.telefonoRecado}}</label>
+                <label>{{contrato.cliente.telefonoRecado}}</label>
             </div>-->
             <div class="col-sm-12 col-md-4">
                 <small class="text-muted">Correo Cliente</small><br>
-                <label>{{contrato.email}}</label>
+                <label>{{contrato.cliente.correo}}</label>
             </div>
             <div class="col-sm-12 col-md-4">
                 <small class="text-muted">Dirección Cliente</small><br>
-                <label>{{contrato.direccion}}</label>
+                <label>{{contrato.cliente.direccion}}</label>
             </div>
         </div>
     </div>
