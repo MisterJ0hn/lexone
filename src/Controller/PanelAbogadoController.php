@@ -409,7 +409,7 @@ class PanelAbogadoController extends AbstractController
             $cliente->setRut($agenda->getRutCliente());
             $cliente->setTelefonoRecado($agenda->getTelefonoRecadoCliente());
             $contrato->setCliente($cliente);
-
+            $contrato->setCarteraOrden(0);
             if(is_null($agenda->getCiudadCliente())){
                 $contrato->setCiudad(' ');
             }else{
