@@ -15,6 +15,7 @@ use App\Entity\Cartera;
 use App\Entity\Causa;
 use App\Entity\CausaObservacion;
 use App\Entity\Cliente;
+use App\Entity\ClienteHistorial;
 use App\Entity\ContratoAudios;
 use App\Entity\ContratoObservacion;
 use App\Entity\LineaTiempoObservacion;
@@ -66,6 +67,7 @@ use App\Service\Toku;
 use DateTime;
 use Exception;
 use Symfony\Component\Form\Extension\Core\Type\ChoiceType;
+use Symfony\Component\HttpFoundation\JsonResponse;
 use Symfony\Component\Process\Exception\ProcessFailedException;
 use Symfony\Component\Process\Process;
 
@@ -594,7 +596,7 @@ class ContratoController extends AbstractController
         $companias=$cuentaRepository->findByPers($user->getId(),1);
         $toku = new Toku();
         
-        $form = $this->createForm(ContratoType::class, $contrato);
+        $form = $this->createForm(ContratoType::class, $contrato, ['cliente' => $contrato->getCliente()]);
         $form->add('fechaPrimeraCuota',DateType::class,array('widget'=>'single_text','html5'=>false));
         $form->add('vigencia');
         $form->add('pagoActual');
@@ -642,7 +644,7 @@ class ContratoController extends AbstractController
             $contrato->setCregion($regionRepository->find($request->request->get('cboRegion')));
             $contrato->setCciudad($ciudadRepository->find($request->request->get('cboCiudad')));
             $contrato->setCcomuna($comunaRepository->find($request->request->get('cboComuna')));
-            $contrato->setSexo($request->request->get('cboSexo'));
+            
 
             //configuramos el Lote al cual caera::
             //$ult_contrato=$contratoRepository->findLoteMax($user->getEmpresaActual());
@@ -672,57 +674,20 @@ class ContratoController extends AbstractController
             
             $agenda=$contrato->getAgenda();
 
-            $usuario=$usuarioRepository->findOneBy(['username'=>$contrato->getEmail()]);
+            $cliente = $contrato->getCliente() ?? new Cliente();
+            $cliente->setNombre($form->get('nombre')->getData());
+            $cliente->setTelefono($form->get('telefono')->getData());
+            $cliente->setCorreo($form->get('email')->getData());
+            $cliente->setRut($form->get('rut')->getData());
+            $cliente->setDireccion($form->get('direccion')->getData());
+            $cliente->setTelefonoRecado($form->get('telefonoRecado')->getData());
+            $entityManager->persist($cliente);
 
-            if(!$usuario){
-
-               /* $resultToku=$toku->crearCustomer(true,
-                                                $contrato->getEmail(),
-                                                $contrato->getRut(),
-                                                $contrato->getNombre(),
-                                                $contrato->getTelefono(),
-                                                $contrato->getFolio());
-                $=json_decode($resultToku);*/
-               
-                $usuario=new Usuario();
-                $usuario->setUsername($contrato->getEmail());
-                $password=$usuario->getPassword();
-                $encoded=$encoder->encodePassword($usuario,$password);
-                $usuario->setPassword($encoded);
-                $usuario->setCorreo($contrato->getEmail());
-                $usuario->setNombre($contrato->getNombre());
-                $usuario->setTelefono($contrato->getTelefono());
-                $usuario->setEstado(1);
-                $usuario->setFechaActivacion(new \DateTime(date("Y-m-d H:i:s")));
-                $usuario->setUsuarioTipo($usuarioTipoRepository->find(9));
-                $usuario->setEmpresaActual($agenda->getCuenta()->getEmpresa()->getId());
-               // $usuario->setTokuId($cliente->id);
-                $entityManager->persist($usuario);
-                $entityManager->flush();
-            }else{
-    
-               /* if($usuario->getTokuId() == null){
-                    
-                    $resultToku=$toku->crearCustomer(true,
-                                                $contrato->getEmail(),
-                                                $contrato->getRut(),
-                                                $contrato->getNombre(),
-                                                $contrato->getTelefono(),
-                                                $contrato->getAgenda()->getAbogado()->getCorreo(),
-                                 *
-                    //$usuario->setTokuId($cliente->id);
-                    $entityManager->persist($usuario);
-                    $entityManager->flush();
-                }*/
-
-            }
-
-            $contrato->setCliente($usuario);
             $entityManager->persist($contrato);
             $entityManager->flush();
-            $agenda->setNombreCliente($contrato->getNombre());
-            $agenda->setTelefonoCliente($contrato->getTelefono());
-            $agenda->setEmailCliente($contrato->getEmail());
+            $agenda->setNombreCliente($contrato->getCliente()->getNombre());
+            $agenda->setTelefonoCliente($contrato->getCliente()->getTelefono());
+            $agenda->setEmailCliente($contrato->getCliente()->getCorreo());
             $agenda->setReunion($contrato->getReunion());
             $entityManager->persist($agenda);
             $entityManager->flush();
@@ -1125,6 +1090,82 @@ class ContratoController extends AbstractController
 
         return $this->redirectToRoute('contrato_linea_tiempo',['id'=>$contrato->getId()]);
     }
+
+
+    /**
+     * @Route("/{id}/observacion_modal", name="contrato_observacion_modal", methods={"GET"})
+     */
+    public function observacionModal(Contrato $contrato,
+                                    ContratoObservacionRepository $contratoObservacionRepository,
+                                    CausaObservacionRepository $causaObservacionRepository): Response
+    {
+        $this->denyAccessUnlessGranted('edit','modificar_contrato');
+
+        $tieneObservaciones = $contratoObservacionRepository->count(['contrato'=>$contrato]) > 0
+            || $causaObservacionRepository->count(['contrato'=>$contrato]) > 0;
+
+        return $this->render('contrato/_observacion.html.twig', [
+            'contrato' => $contrato,
+            'tieneObservaciones' => $tieneObservaciones,
+        ]);
+    }
+
+    /**
+     * @Route("/{id}/editar_observacion", name="contrato_observacion_editar", methods={"POST"})
+     */
+    public function editarObservacion(Request $request,
+                                    Contrato $contrato,
+                                    ContratoObservacionRepository $contratoObservacionRepository,
+                                    CausaObservacionRepository $causaObservacionRepository): Response
+    {
+        $this->denyAccessUnlessGranted('edit','modificar_contrato');
+        $user = $this->getUser();
+
+        $tieneObservaciones = $contratoObservacionRepository->count(['contrato'=>$contrato]) > 0
+            || $causaObservacionRepository->count(['contrato'=>$contrato]) > 0;
+
+        $entityManager = $this->getDoctrine()->getManager();
+
+        $cliente = $contrato->getCliente();
+
+        $clienteHistorial = new ClienteHistorial();
+        $clienteHistorial->setCliente($cliente);
+        $clienteHistorial->setNombre($cliente->getNombre());
+        $clienteHistorial->setRut($cliente->getRut());
+        $clienteHistorial->setCorreo($cliente->getCorreo());
+        $clienteHistorial->setTelefono($cliente->getTelefono());
+        $clienteHistorial->setSexo($cliente->getSexo());
+        $clienteHistorial->setClaveUnica($cliente->getClaveUnica());
+        $clienteHistorial->setTelefonoRecado($cliente->getTelefonoRecado());
+        $clienteHistorial->setDireccion($cliente->getDireccion());
+        $clienteHistorial->setFechaModificacion(new \DateTime());
+        $clienteHistorial->setUsuarioModificacion($user->getNombre());
+        $entityManager->persist($clienteHistorial);
+
+        $cliente->setNombre($request->request->get('txtNombre'));
+        $cliente->setRut($request->request->get('txtRut'));
+        $cliente->setTelefono($request->request->get('txtTelefono'));
+        $cliente->setCorreo($request->request->get('txtEmail'));
+        $cliente->setSexo($request->request->get('cboSexo'));
+        $cliente->setClaveUnica($request->request->get('txtClaveUnica'));
+        $cliente->setTelefonoRecado($request->request->get('txtTelefonoRecado'));
+        $cliente->setDireccion($request->request->get('txtDireccion'));
+        $entityManager->persist($cliente);
+
+        if (!$tieneObservaciones) {
+
+            $contrato->setObservacion($request->request->get('txtObservacion'));
+            
+        }
+
+        
+        $entityManager->persist($contrato);
+        $entityManager->flush();
+
+        return new JsonResponse(['success' => true]);
+    }
+
+
     /**
      * @Route("/{id}/modificar_servicio", name="contrato_modificar_servicio", methods={"GET","POST"})
      */

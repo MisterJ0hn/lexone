@@ -402,6 +402,7 @@ class PanelAbogadoController extends AbstractController
         if(null == $contrato){
             
             $contrato=new Contrato();
+             $contrato->setAgenda($agenda);
             $cliente=new Cliente();
             $cliente->setNombre($agenda->getNombreCliente());
             $cliente->setTelefono($agenda->getTelefonoCliente());
