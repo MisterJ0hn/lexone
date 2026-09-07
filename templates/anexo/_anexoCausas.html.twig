@@ -74,17 +74,19 @@
         
         {{ form_start(form,{'action': path('anexo_causas',{'id':contrato.id}), 'method': 'POST','attr':{'onsubmit':'return checkEnvio();'}}) }}
         <div class="row">
-         <select name="cboMateria" class="form-control cbomateria" placeholder="Materias" style="visibility:hidden" >
-                    
-                    {% for cuenta_materia in cuenta_materias %}
-                    <option value="{{ cuenta_materia.materia.id }}" selected>{{ cuenta_materia.materia.nombre }}</option>
+            <div class="col-sm-12 col-md-2">
+                <select name="cboMateria" class="form-control cbomateria" onchange="cambiaMateriaCausa(this.value)">
+                    <option value="">Seleccione Materia</option>
+                    {% for materia in materias %}
+                    <option value="{{ materia.id }}">{{ materia.nombre }}</option>
                     {% endfor %}
                 </select>
+            </div>
             <div class="col-sm-12 col-md-3 submateria">
                 <select name="cboSubMateria" class="form-control cboSubMateria"  >
                     <option>Seleccione Servicio</option>
                 </select>
-            </div>    
+            </div>
             <div class="col-sm-12 col-md-4">
                 <div class="row">
                     <div class="col-sm-12 col-md-3 ml-0 mr-0 pl-0 pr-0 letras">
@@ -143,6 +145,7 @@
                 <table class="table table-head-fixed text-nowrap table-striped table-sm">
                     <thead>
                         <tr>
+                            <th>Materia</th>
                             <th>Id Servicio</th>
                             <th>Servicio</th>
                             <th>Id Causa</th>
@@ -163,6 +166,7 @@
                     <table class="table table-head-fixed text-nowrap table-striped table-sm">
                         <thead>
                             <tr>
+                                <th>Materia</th>
                                 <th>Id Servicio</th>
                                 <th>Servicio</th>
                                 <th>Id Causa</th>
@@ -297,9 +301,17 @@
         mask: "9",
         repeat:20,
     });
-    letrasCausa($('.cbomateria').val());
-
     var item_causa=0;
+
+    function cambiaMateriaCausa(materiaId){
+        if(!materiaId){
+            $(".cboSubMateria").html('<option value="">Seleccione Servicio</option>');
+            return;
+        }
+        cambiaEstrategiaJuridica(materiaId);
+        letrasCausa(materiaId);
+        obtenerCortes(materiaId);
+    }
 
     function recalcula()
     {
@@ -324,10 +336,8 @@
     $(document).ready(function(){
         checkAbono();
         checkTotal();
-        cambiaEstrategiaJuridica($(".cbomateria").val());
-
+        // Servicio/corte/letras se cargan al elegir la materia de cada causa.
         listarCausasAnterior();
-        obtenerCortes({{contrato.agenda.cuenta.id}});
         $('.primer-pago').daterangepicker({
             "singleDatePicker": true,
             "drops": "up",
@@ -382,6 +392,10 @@
     }
     
     function  cambiaEstrategiaJuridica(value){
+        if(!value){
+            $(".cboSubMateria").html('<option value="">Seleccione Servicio</option>');
+            return;
+        }
         $.ajax({
             url:"/estrategia_juridica/"+value+"/combo",
             type: "post",
@@ -402,11 +416,15 @@
         
     }
     function agregarCausa(){
-
+        if($('.cbomateria').val()==""){
+            alert("Debe seleccionar una materia");
+            return;
+        }
         if($('.cboSubMateria').val()!=""){
             $(".loading").html('');
             var item_id=Math.floor(Math.random() * 100);
             var fieldHTML = "<tr class='causa-"+item_id+"'>"+
+                                "<td><input type='hidden' value='"+$('.cbomateria').val()+"' name='hdMateria[]'  >"+$('.cbomateria option:selected').text()+"</td>"+
                                 "<td>"+$('.cboSubMateria').val()+"</td>"+
                                 "<td><input type='hidden' value='"+$('.cboSubMateria').val()+"' name='hdSubMateria[]'  >"+$('.cboSubMateria option:selected').text()+"</td>"+
                                 "<td><input type='hidden' value='"+$('.txtLetra').val()+"' name='hdLetraCausa[]'  >"+
@@ -424,7 +442,6 @@
             $('.txtRol').val('');
             $('.txtAnio').val('');
             $('.txtCaratulado').val('');
-            letrasCausa($('.cbomateria').val());
             $('.corte').val('');
             $('.juzgado').val('');
 
@@ -535,11 +552,11 @@
         alert("Debe Ingresar al menos 1 causa");
         return false;
     }
-    function obtenerCortes(cuenta){
-       
+    function obtenerCortes(materia){
+            if(!materia){ return; }
             $(".corte").show();
             $.ajax({
-                url:"/materia/"+cuenta+"/corte_combo",
+                url:"/materia/"+materia+"/corte_combo",
                 type: "post",
                 dataType: "html",
                 cache: false,
@@ -582,6 +599,7 @@
     });
 
     function letrasCausa(materia_id){
+        if(!materia_id){ return; }
         $.ajax({
             url:"/materia/"+materia_id+"/causa_letras",
             type: "get",

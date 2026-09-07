@@ -78,7 +78,7 @@
                         <h3>Estado Procesal</h3>
                         <div class="row">
                         <table class="table table-sm" style="width:600px !important">
-                        {% if causa.materiaEstrategia.estrategiaJuridica.lineaTiempo is not null %}
+                        {% if causa.materiaEstrategia and causa.materiaEstrategia.estrategiaJuridica.lineaTiempo is not null %}
                         {% set utilizado = 0 %}
                             {% for etapa in causa.materiaEstrategia.estrategiaJuridica.lineaTiempo.lineaTiempoEtapas %}
                                 {% set pendiente = 1 %}

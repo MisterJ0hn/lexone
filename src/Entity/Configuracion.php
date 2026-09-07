@@ -61,6 +61,16 @@ class Configuracion
      * @ORM\Column(type="integer")
      */
     private $maxDiasComision;
+    /**
+     * @ORM\Column(type="integer", nullable=true)
+     */
+    private $passwordHistorial;
+
+    /**
+     * @ORM\Column(type="integer", nullable=true)
+     */
+    private $passwordDiasExpiracion;
+
 
     public function getId(): ?int
     {
@@ -171,6 +181,30 @@ class Configuracion
     public function setMaxDiasComision(int $maxDiasComision): self
     {
         $this->maxDiasComision = $maxDiasComision;
+
+        return $this;
+    }
+    
+    public function getPaswordHistorial(): ?int
+    {
+        return $this->passwordHistorial;
+    }
+
+    public function setPaswordHistorial(?int $passwordHistorial): self
+    {
+        $this->passwordHistorial = $passwordHistorial;
+
+        return $this;
+    }
+
+    public function getPasswordDiasExpiracion(): ?int
+    {
+        return $this->passwordDiasExpiracion;
+    }
+
+    public function setPasswordDiasExpiracion(?int $passwordDiasExpiracion): self
+    {
+        $this->passwordDiasExpiracion = $passwordDiasExpiracion;
 
         return $this;
     }

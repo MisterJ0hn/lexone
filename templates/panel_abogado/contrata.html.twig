@@ -194,14 +194,19 @@
     <h4 id="materia">Causa</h4>
     
         <div class="row">
-            
-                
-           
+            <div class="col-sm-12 col-md-2">
+                <select name="cboMateria" class="form-control cbomateria" onchange="cambiaMateriaCausa(this.value)">
+                    <option value="">Seleccione Materia</option>
+                    {% for materia in materias %}
+                    <option value="{{ materia.id }}">{{ materia.nombre }}</option>
+                    {% endfor %}
+                </select>
+            </div>
             <div class="col-sm-12 col-md-3 submateria">
                 <select name="cboSubMateria" class="form-control cboSubMateria"  >
                     <option>Seleccione Servicio</option>
                 </select>
-            </div>    
+            </div>
             <div class="col-sm-12 col-md-4">
                 <div class="row">
                     <div class="col-sm-12 col-md-3 ml-0 mr-0 pl-0 pr-0 letras">
@@ -261,6 +266,7 @@
                     <table class="table table-head-fixed text-nowrap table-striped table-sm">
                         <thead>
                             <tr>
+                                <th>Materia</th>
                                 <th>Id Servicio</th>
                                 <th>Servicio</th>
                                 <th>Causa/Rol</th>
@@ -291,12 +297,6 @@
     </div>
 
 {{form_row(form.fechaPrimeraCuota,{'label':false,'attr':{'class':'form-control','style':'visibility:hidden'}})}}
-<select name="cboMateria" class="form-control cbomateria" placeholder="Materias" style="visibility:hidden" >
-                    
-                    {% for cuenta_materia in cuenta_materias %}
-                    <option value="{{ cuenta_materia.materia.id }}" selected>{{ cuenta_materia.materia.nombre }}</option>
-                    {% endfor %}
-                </select>
 {% if contrato.id is null %}
 <button class="btn btn-primary">Preparar Contrato</button>
 {% endif %}
@@ -500,9 +500,21 @@
             }
         });
     }
+    function cambiaMateriaCausa(materiaId){
+        if(!materiaId){
+            $(".cboSubMateria").html('<option value="">Seleccione Servicio</option>');
+            return;
+        }
+        cambiaEstrategiaJuridica(materiaId);
+        obtenerCortes(materiaId);
+    }
     item_causa=0;
     function agregarCausa(){
         console.log("inicia agregar causa");
+        if($('.cbomateria').val()==""){
+            alert("Debe seleccionar una materia");
+            return;
+        }
         if($('.cboSubMateria').val()!=""){
                console.log("valida campos");
             if($('.txtLetra').val()!="" || $('.txtRol').val()!="" || $('.txtAnio').val()!=""){
@@ -523,6 +535,7 @@
             console.log("agregar causas");
             var item_id=Math.floor(Math.random() * 100);
             var fieldHTML = "<tr class='causa-"+item_id+"'>"+
+                                "<td><input type='hidden' value='"+$('.cbomateria').val()+"' name='hdMateria[]'  >"+$('.cbomateria option:selected').text()+"</td>"+
                                 "<td>"+$('.cboSubMateria').val()+"</td>"+
                                 "<td><input type='hidden' value='"+$('.cboSubMateria').val()+"' name='hdSubMateria[]'  >"+$('.cboSubMateria option:selected').text()+"</td>"+
                                 "<td><input type='hidden' value='"+$('.txtLetra').val()+"' name='hdLetraCausa[]'  >"+
@@ -807,12 +820,10 @@
                 $(".cbomateria").empty()
                 $(".cbomateria").append(data);
                 $(".loading").html('');
-                $(".cbosubmateria").empty();
-                $(".cbosubmateria").append("<option>Seleccione Servicio</option>");
-               
-                cambiaEstrategiaJuridica($(".cbomateria").val());
-                obtenerCortes(valor);
-
+                // El servicio, corte y letras se cargan al elegir la materia de cada
+                // causa (cambiaMateriaCausa); ya no hay una única materia por contrato.
+                $(".cboSubMateria").empty();
+                $(".cboSubMateria").append("<option value=''>Seleccione Servicio</option>");
                 $(".cboescritos").empty();
                 $("#estrategiasJuridicas").empty();
             }

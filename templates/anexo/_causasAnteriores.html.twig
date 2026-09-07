@@ -1,10 +1,13 @@
 {% for causa in causas_anteriores %}
                     <tr>
                         <td>
+                            {{causa.materia.nombre}}
+                        </td>
+                        <td>
                             {{causa.id}}
                         </td>
                         <td>
-                            {{causa.materiaEstrategia.estrategiaJuridica}}
+                            {{causa.materiaEstrategia ? causa.materiaEstrategia.estrategiaJuridica : ''}}
                         </td>
                         <td>
                             {{causa.idCausa}}

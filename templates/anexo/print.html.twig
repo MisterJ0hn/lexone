@@ -8,7 +8,7 @@
   
   <div align="center"><h4>Anexo de contrato de {{tipoAnexo}} </h4></div>
   <p align="justify">En Santiago de Chile a {{anexo.fechaCreacion|date("d-m-Y")}}, conforme nos inform&oacute; verbalmente 
-  don/do&ntilde;a <strong>{{anexo.contrato.nombre|title|special_chars|raw}}</strong>, C&eacute;dula de identidad N&uacute;mero {{anexo.contrato.rut}}, 
+  don/do&ntilde;a <strong>{{anexo.contrato.cliente.nombre|title|special_chars|raw}}</strong>, C&eacute;dula de identidad N&uacute;mero {{anexo.contrato.cliente.rut}}, 
   han celebrado con fecha de hoy, de manera libre y espont&aacute;nea, un anexo de contrato, desglosando su contenido en lo siguiente.</p>
   
   <p align="justify"><strong>PRIMERO:</strong> El cliente contrat&oacute; {{anexo.contrato.agenda.reunion?anexo.contrato.agenda.reunion|special_chars|raw:''}} los Servicios Profesionales con el 
@@ -88,7 +88,7 @@
   <p align="justify"><strong>QUINTO:</strong> Las partes declaran que en todo lo no modificado rige el contrato principal folio {{anexo.contrato.folio}}.</p>
 
   <p align="justify"><strong>SEXTO:</strong> Todas las cuotas se pagar&aacute;n, en efectivo o v&iacute;a transferencia electr&oacute;nica. El comprobante de pago se debe enviar por correo electr&oacute;nico  
-  y escribir en asunto <strong> {{anexo.contrato.nombre|title|special_chars|raw}} </strong></p>
+  y escribir en asunto <strong> {{anexo.contrato.cliente.nombre|title|special_chars|raw}} </strong></p>
 
   <p><strong>*Al realizar dep&oacute;sito o transferencia, debe ponerse en contacto con nuestra oficina e informar los datos del dep&oacute;sito o transferencia.</strong></p>
 
@@ -102,8 +102,8 @@
         <td><p align="center"><strong>Abogado:</strong></p>
           <p align="center"><strong>R.U.N.:</strong></p>            
         </td>
-        <td><p align="center"><strong>Cliente: {{anexo.contrato.nombre|special_chars|raw}}</strong></p>
-          <p align="center"><strong>R.U.N.: {{anexo.contrato.rut}}</strong></p>
+        <td><p align="center"><strong>Cliente: {{anexo.contrato.cliente.nombre|title|special_chars|raw}}</strong></p>
+          <p align="center"><strong>R.U.N.: {{anexo.contrato.cliente.rut}}</strong></p>
         </td>
     </tr>
 </table>

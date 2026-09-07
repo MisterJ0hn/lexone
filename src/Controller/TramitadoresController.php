@@ -2,20 +2,13 @@
 
 namespace App\Controller;
 use App\Entity\Usuario;
-use App\Entity\UsuarioCategoria;
 use App\Entity\Empresa;
 use App\Entity\UsuarioCuenta;
 use App\Entity\Cuenta;
-use App\Entity\UsuarioCartera;
-use App\Entity\UsuarioStatus;
 use App\Form\UsuarioType;
-use App\Repository\CarteraRepository;
-use App\Repository\CuentaMateriaRepository;
-use App\Repository\MateriaRepository;
 use App\Repository\UsuarioRepository;
 use App\Repository\UsuarioTipoRepository;
 use App\Repository\ModuloPerRepository;
-use App\Repository\UsuarioCarteraRepository;
 use App\Repository\UsuarioTipoDocumentoRepository;
 use Symfony\Bundle\FrameworkBundle\Controller\AbstractController;
 use Symfony\Component\HttpFoundation\Request;
@@ -44,7 +37,6 @@ class TramitadoresController extends AbstractController
         $modo=1;
         if($request->query->get('modo')=='trash'){
             $modo=0;
-            
         }
 
         $pagina=$moduloPerRepository->findOneByName('tramitadores',$user->getEmpresaActual());
@@ -69,8 +61,7 @@ class TramitadoresController extends AbstractController
                         UserPasswordEncoderInterface $encoder,
                         UsuarioTipoRepository $usuarioTipoRepository,
                         ModuloPerRepository $moduloPerRepository,
-                        UsuarioTipoDocumentoRepository $tipoDocumento,
-                        CarteraRepository $carteraRepository): Response
+                        UsuarioTipoDocumentoRepository $tipoDocumento): Response
     {
         $this->denyAccessUnlessGranted('create','tramitadores');
         $user=$this->getUser();
@@ -78,23 +69,15 @@ class TramitadoresController extends AbstractController
         $usuario = new Usuario();
         $usuario->setEstado(1);
         $empresa=$this->getDoctrine()->getRepository(Empresa::class)->find($user->getEmpresaActual());
-          
+
         $cuentas=$empresa->getCuentas();
-        $choices= array();
-        $cuentasUsuario=$usuario->getUsuarioCuentas();
-  
-        $carteras=null;
-        
-        $carteras_detalle=$carteraRepository->findBy(['estado'=>true,'asignado'=>false]);
 
         $usuario->setUsuarioTipo($usuarioTipoRepository->find(7));
         $usuario->setFechaActivacion(new \DateTime(date('Y-m-d H:i:s')));
-        
+
         $form = $this->createForm(UsuarioType::class, $usuario);
         $form->add('whatsapp',TextType::class);
-       
-        
-        
+
         $form->add('sexo',ChoiceType::class,[
             'choices' =>[
                 'Masculino'=>'Masculino',
@@ -118,43 +101,29 @@ class TramitadoresController extends AbstractController
             $encoded=$encoder->encodePassword($usuario,$password);
             $usuario->setPassword($encoded);
 
-            
             $usuario->setTipoDocumento($tipoDocumento->find($request->request->get('cboTipoDocumento')));
 
             $usuario->setFechaNacimiento(new \DateTime(date('Y-m-d H:i',strtotime($request->request->get('fecha_nacimiento')))));
             $usuario->setFechaActivacion(new \DateTime(date('Y-m-d H:i',strtotime($request->request->get('fecha_ingreso')))));
-            
+
             $entityManager->persist($usuario);
             $entityManager->flush();
 
-            $getcuentas=$_POST['cboEmpresa'];
-         
+            $getcuentas=$_POST['cboEmpresa'] ?? [];
+
             foreach($getcuentas as $getcuenta){
                 $cuenta=$this->getDoctrine()->getRepository(Cuenta::class)->find($getcuenta);
-                
-                $usuarioCuenta=new UsuarioCuenta();
 
+                $usuarioCuenta=new UsuarioCuenta();
                 $usuarioCuenta->setCuenta($cuenta);
                 $usuarioCuenta->setUsuario($usuario);
-                
+
                 $entityManager->persist($usuarioCuenta);
                 $entityManager->flush();
+                $usuario->setEmpresa($cuenta->getEmpresa());
                 $usuario->setEmpresaActual($cuenta->getEmpresa()->getId());
                 $entityManager->persist($usuario);
                 $entityManager->flush();
-            }
-
-            if(isset($_POST['cboCarteras'])){
-                $carteras=$_POST['cboCarteras'];
-                
-                foreach($carteras as $cartera){
-                    $usuarioCartera=new UsuarioCartera();
-                    $usuarioCartera->setUsuario($usuario);
-                    $usuarioCartera->setCartera($carteraRepository->find($cartera));
-
-                    $entityManager->persist($usuarioCartera);
-                    $entityManager->flush();
-                }
             }
 
             return $this->redirectToRoute('tramitadores_index');
@@ -165,10 +134,7 @@ class TramitadoresController extends AbstractController
             'form' => $form->createView(),
             'pagina'=>$pagina->getNombre(),
             'cuentas'=>$cuentas,
-            'carteras'=>$carteras,
-            'carteras_detalle'=>$carteras_detalle,
             'tipo_documentos'=>$tipoDocumento->findAll(),
-            'carteras_asignadas'=>[]
         ]);
     }
 
@@ -189,33 +155,27 @@ class TramitadoresController extends AbstractController
     /**
      * @Route("/{id}/edit", name="tramitadores_edit", methods={"GET","POST"})
      */
-    public function edit(Request $request, 
+    public function edit(Request $request,
                         Usuario $usuario,
                         UsuarioTipoRepository $usuarioTipoRepository,
                         ModuloPerRepository $moduloPerRepository,
                         UsuarioTipoDocumentoRepository $tipoDocumento,
-                        UserPasswordEncoderInterface $encoder,
-                        MateriaRepository $materiaRepository,
-                        CarteraRepository $carteraRepository,
-                        UsuarioCarteraRepository $usuarioCarteraRepository,
-                        CuentaMateriaRepository $cuentaMateriaRepository): Response
+                        UserPasswordEncoderInterface $encoder): Response
     {
         $this->denyAccessUnlessGranted('edit','tramitadores');
         $user=$this->getUser();
         $pagina=$moduloPerRepository->findOneByName('tramitadores',$user->getEmpresaActual());
         $empresa=$this->getDoctrine()->getRepository(Empresa::class)->find($user->getEmpresaActual());
-        $usuarioCuenta=$this->getDoctrine()->getRepository(UsuarioCuenta::class)->findOneBy(['usuario'=>$usuario->getId()]);
 
         $cuentas=$empresa->getCuentas();
 
         $form = $this->createForm(UsuarioType::class, $usuario);
-        
+
         $form->add("password", TextType::class,[
             'required'   => false,
             'attr'=>[
                 'style'=>'display:none'
             ],
-
         ]);
         $form->add("passwordAnt", TextType::class,[
             'required'   => false,
@@ -227,33 +187,6 @@ class TramitadoresController extends AbstractController
             ],
         ]
         );
-        
-        $cuentasUsuario=$usuario->getUsuarioCuentas();
-
-        $materias='';
-        $i=0;
-        foreach ($cuentasUsuario as $cuenta) {
-            
-            $materia=$cuentaMateriaRepository->findOneBy(['cuenta'=>$cuenta->getCuenta(),'estado'=>1]);
-            
-            if($materia !== null){
-                if($i>0){
-                    $materias.=",";
-                }
-                $materias.=$materia->getMateria()->getId();
-                $i++;
-            }
-        }
-        
-        if($materias!=''){
-            $carteras=$carteraRepository->findGroupByMateria($materias);
-        }else{
-            $carteras=null;
-        }
-        $carteras_detalle=$carteraRepository->findHabilitados();
-        $carteras_asignadas=$usuarioCarteraRepository->findBy(['usuario'=>$usuario]);
-
-
 
         $form->handleRequest($request);
 
@@ -264,9 +197,9 @@ class TramitadoresController extends AbstractController
                 $usuario->setPassword($encoded);
                 $usuario->setPasswordAnt("");
             }
-            
+
             $this->getDoctrine()->getManager()->flush();
-            
+
             $entityManager = $this->getDoctrine()->getManager();
 
             $usuario->setFechaNacimiento(new \DateTime(date('Y-m-d H:i',strtotime($request->request->get('fecha_nacimiento')))));
@@ -277,17 +210,18 @@ class TramitadoresController extends AbstractController
             foreach($usuarioCuentas as $usuarioCuenta){
                 $usuario->removeUsuarioCuenta($usuarioCuenta);
             }
-            $getcuentas=$_POST['cboEmpresa'];
-         
+            $getcuentas=$_POST['cboEmpresa'] ?? [];
+
             foreach($getcuentas as $getcuenta){
                 $cuenta=$this->getDoctrine()->getRepository(Cuenta::class)->find($getcuenta);
-                
+
                 $usuarioCuenta=new UsuarioCuenta();
                 $usuarioCuenta->setCuenta($cuenta);
                 $usuarioCuenta->setUsuario($usuario);
-                
+
                 $entityManager->persist($usuarioCuenta);
                 $entityManager->flush();
+                $usuario->setEmpresa($cuenta->getEmpresa());
                 if(is_null($usuario->getEmpresaActual())){
                     $usuario->setEmpresaActual($cuenta->getEmpresa()->getId());
                 }
@@ -296,38 +230,6 @@ class TramitadoresController extends AbstractController
             $entityManager->persist($usuario);
             $entityManager->flush();
 
-            $usuarioCarteras=$usuario->getUsuarioCarteras();
-            foreach($usuarioCarteras as $usuarioCartera){
-                $cartera=$usuarioCartera->getCartera();
-                $entityManager->remove($usuarioCartera);
-                $entityManager->flush();
-
-                $cartera->setAsignado(false);
-
-                $entityManager->persist($cartera);
-                $entityManager->flush();
-
-            }
-
-            if(isset($_POST['cboCarteras'])){
-                $carteras=$_POST['cboCarteras'];
-                
-                foreach($carteras as $_cartera){
-                    $cartera=$carteraRepository->find($_cartera);
-                    $usuarioCartera=new UsuarioCartera();
-                    $usuarioCartera->setUsuario($usuario);
-                    $usuarioCartera->setCartera($cartera);
-
-                    $entityManager->persist($usuarioCartera);
-                    $entityManager->flush();
-
-                    $cartera->setAsignado(true);
-
-                    $entityManager->persist($cartera);
-                    $entityManager->flush();
-
-                }
-            }
             return $this->redirectToRoute('tramitadores_index');
         }
 
@@ -338,9 +240,6 @@ class TramitadoresController extends AbstractController
             'cuentas'=>$cuentas,
             'cuentas_sel'=>$usuario->getUsuarioCuentas(),
             'tipo_documentos'=>$tipoDocumento->findAll(),
-            'carteras'=>$carteras,
-            'carteras_detalle'=>$carteras_detalle,
-            'carteras_asignadas'=>$carteras_asignadas,
         ]);
     }
 
@@ -350,12 +249,11 @@ class TramitadoresController extends AbstractController
     public function restore(Request $request, Usuario $usuario): Response
     {
         $this->denyAccessUnlessGranted('full','tramitadores');
-      
-            $entityManager = $this->getDoctrine()->getManager();
-            $usuario->setEstado(1);
-            $entityManager->persist($usuario);
-            $entityManager->flush();
-     
+
+        $entityManager = $this->getDoctrine()->getManager();
+        $usuario->setEstado(1);
+        $entityManager->persist($usuario);
+        $entityManager->flush();
 
         return $this->redirectToRoute('tramitadores_index');
     }
@@ -370,19 +268,6 @@ class TramitadoresController extends AbstractController
             $usuario->setEstado(0);
             $entityManager->persist($usuario);
             $entityManager->flush();
-
-            $usuarioCarteras=$usuario->getUsuarioCarteras();
-            foreach($usuarioCarteras as $usuarioCartera){
-                $cartera=$usuarioCartera->getCartera();
-                $entityManager->remove($usuarioCartera);
-                $entityManager->flush();
-
-                $cartera->setAsignado(false);
-
-                $entityManager->persist($cartera);
-                $entityManager->flush();
-
-            }
         }
 
         return $this->redirectToRoute('tramitadores_index');

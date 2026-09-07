@@ -31,29 +31,25 @@ class Materia
     private $empresa;
 
     /**
-     * @ORM\OneToMany(targetEntity=CuentaMateria::class, mappedBy="materia")
-     */
-    private $cuentaMaterias;
-
-    /**
      * @ORM\OneToMany(targetEntity=MateriaEstrategia::class, mappedBy="materia")
      */
     private $materiaEstrategias;
 
-    /**
-     * @ORM\OneToMany(targetEntity=Cartera::class, mappedBy="materia")
-     */
-    private $carteras;
      /**
      * @ORM\OneToMany(targetEntity=CausaLetra::class, mappedBy="materia")
      */
     private $causaLetras;
+
+    /**
+     * @ORM\OneToMany(targetEntity=Causa::class, mappedBy="materia")
+     */
+    private $causas;
+
     public function __construct()
     {
-        $this->cuentaMaterias = new ArrayCollection();
         $this->materiaEstrategias = new ArrayCollection();
-        $this->carteras = new ArrayCollection();
         $this->causaLetras = new ArrayCollection();
+        $this->causas = new ArrayCollection();
     }
 
     public function getId(): ?int
@@ -81,36 +77,6 @@ class Materia
     public function setEmpresa(?Empresa $empresa): self
     {
         $this->empresa = $empresa;
-
-        return $this;
-    }
-
-    /**
-     * @return Collection|CuentaMateria[]
-     */
-    public function getCuentaMaterias(): Collection
-    {
-        return $this->cuentaMaterias;
-    }
-
-    public function addCuentaMateria(CuentaMateria $cuentaMateria): self
-    {
-        if (!$this->cuentaMaterias->contains($cuentaMateria)) {
-            $this->cuentaMaterias[] = $cuentaMateria;
-            $cuentaMateria->setMateria($this);
-        }
-
-        return $this;
-    }
-
-    public function removeCuentaMateria(CuentaMateria $cuentaMateria): self
-    {
-        if ($this->cuentaMaterias->removeElement($cuentaMateria)) {
-            // set the owning side to null (unless already changed)
-            if ($cuentaMateria->getMateria() === $this) {
-                $cuentaMateria->setMateria(null);
-            }
-        }
 
         return $this;
     }
@@ -150,35 +116,6 @@ class Materia
     }
 
     /**
-     * @return Collection|Cartera[]
-     */
-    public function getCarteras(): Collection
-    {
-        return $this->carteras;
-    }
-
-    public function addCartera(Cartera $cartera): self
-    {
-        if (!$this->carteras->contains($cartera)) {
-            $this->carteras[] = $cartera;
-            $cartera->setMateria($this);
-        }
-
-        return $this;
-    }
-
-    public function removeCartera(Cartera $cartera): self
-    {
-        if ($this->carteras->removeElement($cartera)) {
-            // set the owning side to null (unless already changed)
-            if ($cartera->getMateria() === $this) {
-                $cartera->setMateria(null);
-            }
-        }
-
-        return $this;
-    }
-    /**
      * @return Collection<int, CausaLetra>
      */
     public function getCausaLetras(): Collection
@@ -202,6 +139,35 @@ class Materia
             // set the owning side to null (unless already changed)
             if ($causaLetra->getMateria() === $this) {
                 $causaLetra->setMateria(null);
+            }
+        }
+
+        return $this;
+    }
+
+    /**
+     * @return Collection<int, Causa>
+     */
+    public function getCausas(): Collection
+    {
+        return $this->causas;
+    }
+
+    public function addCausa(Causa $causa): self
+    {
+        if (!$this->causas->contains($causa)) {
+            $this->causas[] = $causa;
+            $causa->setMateria($this);
+        }
+
+        return $this;
+    }
+
+    public function removeCausa(Causa $causa): self
+    {
+        if ($this->causas->removeElement($causa)) {
+            if ($causa->getMateria() === $this) {
+                $causa->setMateria(null);
             }
         }
 

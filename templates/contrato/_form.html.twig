@@ -316,19 +316,19 @@
             </div>
         </div>
         <div class="row">
-            
-                <select name="cboMateria" class="form-control cbomateria" placeholder="Materias" style="visibility:hidden" >
-                    
-                    {% for cuenta_materia in cuenta_materias %}
-                    <option value="{{ cuenta_materia.materia.id }}" selected>{{ cuenta_materia.materia.nombre }}</option>
+            <div class="col-sm-12 col-md-2">
+                <select name="cboMateria" class="form-control cbomateria" onchange="cambiaMateriaCausa(this.value)">
+                    <option value="">Seleccione Materia</option>
+                    {% for materia in materias %}
+                    <option value="{{ materia.id }}">{{ materia.nombre }}</option>
                     {% endfor %}
                 </select>
-           
+            </div>
             <div class="col-sm-12 col-md-3 submateria">
                 <select name="cboSubMateria" class="form-control cboSubMateria"  >
                     <option>Seleccione Servicio</option>
                 </select>
-            </div>    
+            </div>
             <div class="col-sm-12 col-md-3 ">
                 <input type="text" name="txtNombreCausa" placeholder="Id Causa" class="form-control txtNombreCausa" size="13" maxlength="13">
                 <small class="text-muted">Caracteres max. 13</small>
@@ -536,13 +536,23 @@
         cambiaEstrategiaJuridica($(".cbomateria").val());
     });
 
+    function cambiaMateriaCausa(materiaId){
+        if(!materiaId){
+            $(".cboSubMateria").html('<option value="">Seleccione Servicio</option>');
+            return;
+        }
+        cambiaEstrategiaJuridica(materiaId);
+    }
     function agregarCausa(){
-
+        if($('.cbomateria').val()==""){
+            alert("Debe seleccionar una materia");
+            return;
+        }
         if($('.cboSubMateria').val()!=""){
             $.ajax({
                 url:"{{path('causa_new',{'id':agenda.id})}}",
                 type: "get",
-                data:"txtNombreCausa="+$('.txtNombreCausa').val()+"&txtCaratulado="+$('.txtCaratulado').val()+"&juzgado="+$('.juzgado').val()+"&cboSubMateria="+$('.cboSubMateria').val(),
+                data:"cboMateria="+$('.cbomateria').val()+"&txtNombreCausa="+$('.txtNombreCausa').val()+"&txtCaratulado="+$('.txtCaratulado').val()+"&juzgado="+$('.juzgado').val()+"&cboSubMateria="+$('.cboSubMateria').val(),
                 dataType: "html",
                 cache: false,
                 contentType: false,
@@ -614,6 +624,11 @@
     }
 
     function  cambiaEstrategiaJuridica(value){
+        listarCausas();
+        if(!value){
+            $(".cboSubMateria").html('<option value="">Seleccione Servicio</option>');
+            return;
+        }
         $.ajax({
             url:"/estrategia_juridica/"+value+"/combo",
             type: "post",
@@ -631,7 +646,6 @@
                 $("#materia").html("* Causa "+$(".cbomateria option:selected").text());
             }
         });
-        listarCausas();
     }
     
 
@@ -1003,9 +1017,7 @@
                 $(".cbomateria").empty()
                 $(".cbomateria").append(data);
                 $(".loading").html('');
-                $(".cboSubMateria").empty();
-                
-                cambiaEstrategiaJuridica($(".cbomateria").val());
+                $(".cboSubMateria").html('<option value="">Seleccione Servicio</option>');
                 $("#estrategiasJuridicas").empty();
                  $("#estrategiasJuridicas2").empty();
             }

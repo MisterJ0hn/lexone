@@ -79,33 +79,6 @@
 				<small class="text-muted">FechaNacimiento *</small>
 				<input type="text" name="fecha_nacimiento" class="form-control date" value="{{usuario.fechaNacimiento?usuario.fechaNacimiento|date('Y-m-d'):''}}" required>
 			</div>
-			{% for cartera in carteras %}
-
-			
-			<div class="col-sm-6 col-md-3">
-				<small class="text-muted">Cartera {{cartera.materia.nombre}} *</small>
-				<select name="cboCarteras[]" class="select3  {{cartera.materia.nombre}}" multiple="multiple" data-placeholder="Selecciona Cartera" style="width: 100%;" >
-					<option></option>
-					{% for cartera_asignada in carteras_asignadas %}
-						{% if cartera_asignada.cartera.materia.id == cartera.materia.id %}
-							<option value="{{cartera_asignada.cartera.id}}"
-							selected >{{cartera_asignada.cartera.nombre}}</option>
-						{% endif %}
-					{% endfor %}
-					{% for cartera_detalle in carteras_detalle %}
-						{% if cartera_detalle.materia.id == cartera.materia.id %}
-							
-						
-							{% if cartera_detalle.asignado==0 %}
-								<option value="{{cartera_detalle.id}}"
-							
-								>{{cartera_detalle.nombre}}</option>
-							{% endif %}
-						{% endif %}
-					{% endfor %}
-				</select>
-			</div>
-			{% endfor %}
 		</div>
 	</section>
 	<section>

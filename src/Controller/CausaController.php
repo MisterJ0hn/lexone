@@ -9,6 +9,7 @@ use App\Repository\CausaRepository;
 use App\Repository\CuentaRepository;
 use App\Repository\JuzgadoCuentaRepository;
 use App\Repository\MateriaEstrategiaRepository;
+use App\Repository\MateriaRepository;
 use Doctrine\ORM\EntityManager;
 use Exception;
 use Symfony\Bundle\FrameworkBundle\Controller\AbstractController;
@@ -34,7 +35,8 @@ class CausaController extends AbstractController
      * @Route("/{id}/new", name="causa_new", methods={"GET"})
      */
     public function agregar(Agenda $agenda,
-                            Request $request, 
+                            Request $request,
+                            MateriaRepository $materiaRepository,
                             MateriaEstrategiaRepository $materiaEstrategiaRepository,
                             JuzgadoCuentaRepository $juzgadoCuentaRepository){
         $entityManager = $this->getDoctrine()->getManager();
@@ -47,13 +49,34 @@ class CausaController extends AbstractController
         if(null !== $request->query->get('txtCaratulado')){
             $causa->setCausaNombre($request->query->get('txtCaratulado'));
         }
-        if(null !== $request->query->get('cboSubMateria')){
-            $causa->setMateriaEstrategia($materiaEstrategiaRepository->find($request->query->get('cboSubMateria')));
+
+        $materiaEstrategia=null;
+        if($request->query->get('cboSubMateria')){
+            $materiaEstrategia=$materiaEstrategiaRepository->find($request->query->get('cboSubMateria'));
         }
+
+        // Materia obligatoria: se toma de cboMateria; si no viene, de la
+        // materiaEstrategia (servicio) elegida.
+        $materia=null;
+        if($request->query->get('cboMateria')){
+            $materia=$materiaRepository->find($request->query->get('cboMateria'));
+        }
+        if($materia===null && $materiaEstrategia!==null){
+            $materia=$materiaEstrategia->getMateria();
+        }
+        if($materia===null){
+            return new Response('Falta la materia de la causa',400);
+        }
+        $causa->setMateria($materia);
+
+        if($materiaEstrategia!==null && $materiaEstrategia->getMateria()->getId()===$materia->getId()){
+            $causa->setMateriaEstrategia($materiaEstrategia);
+        }
+
         if(null !== $request->query->get('juzgado')){
             $causa->setJuzgadoCuenta($juzgadoCuentaRepository->findOneBy(['juzgado'=>$request->query->get('juzgado')]));
         }
-        
+
         $entityManager->persist($causa);
         $entityManager->flush();
 

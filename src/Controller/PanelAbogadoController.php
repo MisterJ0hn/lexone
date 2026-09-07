@@ -23,10 +23,8 @@ use App\Repository\ContratoRolRepository;
 use App\Repository\UsuarioRepository;
 use App\Repository\UsuarioTipoRepository;
 use App\Repository\AgendaStatusRepository;
-use App\Repository\CarteraRepository;
 use App\Repository\CiudadRepository;
 use App\Repository\ComunaRepository;
-use App\Repository\CuentaMateriaRepository;
 use App\Repository\SucursalRepository;
 use App\Repository\CuentaRepository;
 use App\Repository\ModuloRepository;
@@ -39,7 +37,6 @@ use App\Repository\MateriaRepository;
 
 use App\Repository\ReunionRepository;
 use App\Repository\RegionRepository;
-use App\Repository\UsuarioCarteraRepository;
 use Doctrine\ORM\EntityRepository;
 use Symfony\Component\HttpFoundation\Request;
 use Symfony\Component\HttpFoundation\Response;
@@ -358,9 +355,7 @@ class PanelAbogadoController extends AbstractController
                             ReunionRepository $reunionRepository,
                             MateriaEstrategiaRepository $materiaEstrategiaRepository,
                             LotesRepository $lotesRepository,
-                            CuentaMateriaRepository $cuentaMateriaRepository,
-                            CarteraRepository $carteraRepository,
-                            UsuarioCarteraRepository $usuarioCarteraRepository
+                            MateriaRepository $materiaRepository
                             ):Response
     {
         $this->denyAccessUnlessGranted('create','panel_abogado');
@@ -410,7 +405,6 @@ class PanelAbogadoController extends AbstractController
             $cliente->setRut($agenda->getRutCliente());
             $cliente->setTelefonoRecado($agenda->getTelefonoRecadoCliente());
             $contrato->setCliente($cliente);
-            $contrato->setCarteraOrden(0);
             if(is_null($agenda->getCiudadCliente())){
                 $contrato->setCiudad(' ');
             }else{
@@ -570,13 +564,14 @@ class PanelAbogadoController extends AbstractController
                 $entityManager->flush();
             }
             $contrato->setIdLote($lote);
-            $materias = $contrato->getAgenda()->getCuenta()->getCuentaMaterias();
-            $materia_id=0;
-            foreach ($materias as $materia) {
-                $materia_id=$materia->getMateria()->getId();
+
+            // Materias de la empresa (tenant): cada causa debe pertenecer a una de ellas.
+            $materiasHabilitadas=[];
+            foreach ($materiaRepository->findBy(['empresa'=>$user->getEmpresaActual()]) as $m) {
+                $materiasHabilitadas[$m->getId()]=true;
             }
-           
-            
+
+            $materiasCausa=$request->request->get('hdMateria');
             $submaterias=$request->request->get('hdSubMateria');
             $letra = $request->request->get('hdLetraCausa');
             $rol = $request->request->get('hdRolCausa');
@@ -584,11 +579,30 @@ class PanelAbogadoController extends AbstractController
             $caratulados=$request->request->get('hdCaratulado');
             $hdjuzgados=$request->request->get('hdJuzgado');
             $countCausa=count($submaterias);
-            for ($i=0; $i < $countCausa ; $i++) { 
-                
+            for ($i=0; $i < $countCausa ; $i++) {
+
                 $causa=new Causa();
                 $causa->setEstado(1);
                 $causa->setAgenda($contrato->getAgenda());
+
+                // Materia de la causa (obligatoria). Se toma de hdMateria[]; si viene
+                // vacía se deriva de la materiaEstrategia (servicio) elegida.
+                $materia=null;
+                if(isset($materiasCausa[$i]) && $materiasCausa[$i]!=="" && isset($materiasHabilitadas[(int)$materiasCausa[$i]])){
+                    $materia=$materiaRepository->find($materiasCausa[$i]);
+                }
+                $materiaEstrategia=null;
+                if(null !== $submaterias[$i] && $submaterias[$i]!==""){
+                    $materiaEstrategia=$materiaEstrategiaRepository->find($submaterias[$i]);
+                    if($materia===null && $materiaEstrategia!==null){
+                        $materia=$materiaEstrategia->getMateria();
+                    }
+                }
+                if($materia===null){
+                    // Sin materia válida no se puede crear la causa.
+                    continue;
+                }
+                $causa->setMateria($materia);
             // echo $contratoAnexo->getId();
                 //$causa->setAnexo($contratoAnexoRepository->find($contratoAnexo->getId()));
                 if(null !== $letra[$i]){
@@ -603,8 +617,8 @@ class PanelAbogadoController extends AbstractController
                 if(null !== $caratulados[$i]){
                     $causa->setCausaNombre($caratulados[$i]);
                 }
-                if(null !== $submaterias[$i]){
-                    $causa->setMateriaEstrategia($materiaEstrategiaRepository->find($submaterias[$i]));
+                if($materiaEstrategia!==null && $materiaEstrategia->getMateria()->getId()===$materia->getId()){
+                    $causa->setMateriaEstrategia($materiaEstrategia);
                 }
                 if(null !== $hdjuzgados[$i]){
                     $juzgado=$juzgadoRepository->find($hdjuzgados[$i]);
@@ -647,7 +661,7 @@ class PanelAbogadoController extends AbstractController
             'diasPagos'=>$diasPagoRepository->findAll(),
             'sucursales'=>$sucursalRepository->findBy(['cuenta'=>$agenda->getCuenta()->getId()]),
             'regiones'=>$regionRepository->findAll(),
-            'cuenta_materias'=>$cuentaMateriaRepository->findBy(['cuenta'=>$agenda->getCuenta(),'estado'=>1]),
+            'materias'=>$materiaRepository->findBy([],['nombre'=>'ASC']),
         ] );
     }
     /**
@@ -719,15 +733,10 @@ class PanelAbogadoController extends AbstractController
         $entityManager->persist($agenda);
         $entityManager->flush();
 
-        try{
-            foreach($agenda->getCausas() as $causa){
-                $entityManager->remove($causa);
-                $entityManager->flush();
-            }    
-        }catch(PDOException $e){
-            
-        }
-        
+        // Antes se borraban todas las causas al cambiar de Cuenta porque la materia
+        // dependía de la cuenta. Ahora la materia vive en cada causa y la Cuenta es
+        // solo una unidad de negocio, así que las causas se conservan.
+
         return $this->render('panel_abogado/ok.html.twig');
 
     }

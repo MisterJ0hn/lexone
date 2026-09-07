@@ -3,6 +3,7 @@
 namespace App\Repository;
 
 use App\Entity\Cuota;
+use App\Security\Cifrado;
 use Doctrine\Bundle\DoctrineBundle\Repository\ServiceEntityRepository;
 use Doctrine\Persistence\ManagerRegistry;
 
@@ -23,7 +24,8 @@ class CuotaRepository extends ServiceEntityRepository
         $query->join('c.contrato','co');
         $query->join('co.agenda','a');
         $query->join('a.cuenta','cu');
-        
+        $query->leftJoin('co.cliente','cli');
+
         if($conrestriccion==true){
             if($vigente){
                 if($esCobranza){
@@ -62,7 +64,11 @@ class CuotaRepository extends ServiceEntityRepository
         
         
         if(!is_null($filtro)){ 
-            $query->andWhere("(co.nombre like '%$filtro%' or co.telefono like '%$filtro%' or co.email like '%$filtro%')")
+          
+          $query->andWhere('(cli.nombre LIKE :filtro OR cli.rutHash = :filtroRutHash OR cli.correoHash = :filtroCorreoHash)')
+                ->setParameter('filtro', '%' . $filtro . '%')
+                ->setParameter('filtroRutHash', Cifrado::hash($filtro, 'rut'))
+                ->setParameter('filtroCorreoHash', Cifrado::hash($filtro, 'correo'))
          ;
 
         }
@@ -90,7 +96,7 @@ class CuotaRepository extends ServiceEntityRepository
         ->join('a.cuenta','cu')
         ->join('c.pagoCuotas','pc')
         ->join('pc.pago','p');
-        
+         $query->leftJoin('co.cliente','cli');
         if($conrestriccion==true){
             if($vigente){
                 if($esCobranza){
@@ -129,8 +135,11 @@ class CuotaRepository extends ServiceEntityRepository
         
         
         if(!is_null($filtro)){ 
-            $query->andWhere("(co.nombre like '%$filtro%' or co.rut like '%$filtro%')")
+         $query->andWhere('(cli.nombre LIKE :filtro OR cli.rutHash = :filtroRutHash) ')
+                ->setParameter('filtro', '%' . $filtro . '%')
+                ->setParameter('filtroRutHash', Cifrado::hash($filtro, 'rut'))
          ;
+
 
         }
         if(!is_null($compania)){
@@ -207,6 +216,7 @@ class CuotaRepository extends ServiceEntityRepository
         ->join('a.cuenta','cu')
         ->join('c.pagoCuotas','pc')
         ->join('pc.pago','p');
+        $query->leftJoin('co.cliente','cli');
         
         if($conrestriccion==true){
             if($vigente){
@@ -246,7 +256,11 @@ class CuotaRepository extends ServiceEntityRepository
         
         
         if(!is_null($filtro)){ 
-            $query->andWhere("(co.nombre like '%$filtro%' or co.rut like '%$filtro%')")
+
+            $query->andWhere('(cli.nombre LIKE :filtro OR cli.rutHash = :filtroRutHash )')
+                ->setParameter('filtro', '%' . $filtro . '%')
+                ->setParameter('filtroRutHash', Cifrado::hash($filtro, 'rut'))
+
          ;
 
         }
@@ -363,7 +377,7 @@ class CuotaRepository extends ServiceEntityRepository
         $query->join('c.contrato','co');
         $query->join('co.agenda','a');
         $query->join('a.cuenta','cu');
-        
+        $query->leftJoin('co.cliente','cli');
         if($conrestriccion==true){
             if($vigente){
                 if($esCobranza){
@@ -402,7 +416,10 @@ class CuotaRepository extends ServiceEntityRepository
         
         
         if(!is_null($filtro)){ 
-            $query->andWhere("(co.nombre like '%$filtro%' or co.rut like '%$filtro%')")
+            
+            $query->andWhere('(cli.nombre LIKE :filtro OR cli.rutHash = :filtroRutHash)')
+                ->setParameter('filtro', '%' . $filtro . '%')
+                ->setParameter('filtroRutHash', Cifrado::hash($filtro, 'rut'))                
          ;
 
         }

@@ -41,15 +41,10 @@ class UsuarioRepository extends ServiceEntityRepository
 
     public function findByEmpresa($empresa=null,$filtro=array())
     {
-
-        
         $query=$this->createQueryBuilder('u')
-       
-            ->andWhere('u.empresaActual = :empresa');
-       
-            $query->setParameter('empresa', $empresa);
-        
-            
+            ->andWhere('u.empresa = :empresa')
+            ->setParameter('empresa', $empresa);
+
         foreach($filtro as $index=>$nombre){
             $query->andWhere('u.'.$index.'='.$nombre);
         }

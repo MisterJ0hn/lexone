@@ -2,15 +2,10 @@
 
 namespace App\Controller;
 
-use App\Entity\Agenda;
 use App\Entity\Materia;
-use App\Entity\Cuenta;
-use App\Entity\CuentaMateria;
 use App\Entity\Empresa;
 use App\Form\MateriaType;
-use App\Repository\ContratoRepository;
-use App\Repository\CorteRepository;
-use App\Repository\CuentaMateriaRepository;
+use App\Repository\CausaRepository;
 use App\Repository\MateriaCorteRepository;
 use App\Repository\MateriaRepository;
 use Symfony\Bundle\FrameworkBundle\Controller\AbstractController;
@@ -29,8 +24,10 @@ class MateriaController extends AbstractController
      */
     public function index(MateriaRepository $materiaRepository): Response
     {
+        $user = $this->getUser();
+
         return $this->render('materia/index.html.twig', [
-            'materias' => $materiaRepository->findAll(),
+            'materias' => $materiaRepository->findBy(['empresa' => $user->getEmpresaActual()], ['nombre' => 'ASC']),
         ]);
     }
 
@@ -39,37 +36,18 @@ class MateriaController extends AbstractController
      */
     public function new(Request $request): Response
     {
-
-        $user=$this->getUser();
-        $empresa=$this->getDoctrine()->getRepository(Empresa::class)->find($user->getEmpresaActual());
+        $user = $this->getUser();
+        $empresa = $this->getDoctrine()->getRepository(Empresa::class)->find($user->getEmpresaActual());
         $materium = new Materia();
         $materium->setEmpresa($empresa);
 
-        $cuentas=$empresa->getCuentas();
         $form = $this->createForm(MateriaType::class, $materium);
         $form->handleRequest($request);
 
         if ($form->isSubmitted() && $form->isValid()) {
             $entityManager = $this->getDoctrine()->getManager();
-
             $entityManager->persist($materium);
             $entityManager->flush();
-            
-            $getcuentas=$_POST['cboEmpresa'];
-
-            foreach($getcuentas as $getcuenta){
-                $cuenta=$this->getDoctrine()->getRepository(Cuenta::class)->find($getcuenta);
-                
-                $cuentaMateria=new CuentaMateria();
-
-                $cuentaMateria->setCuenta($cuenta);
-                $cuentaMateria->setMateria($materium);
-                $cuentaMateria->setEstado(1);
-                $entityManager->persist($cuentaMateria);
-                $entityManager->flush();
-                
-            }
-            
 
             return $this->redirectToRoute('materia_index');
         }
@@ -77,7 +55,6 @@ class MateriaController extends AbstractController
         return $this->render('materia/new.html.twig', [
             'materium' => $materium,
             'form' => $form->createView(),
-            'cuentas'=>$cuentas,
         ]);
     }
 
@@ -96,28 +73,10 @@ class MateriaController extends AbstractController
      */
     public function edit(Request $request, Materia $materium): Response
     {
-        $user=$this->getUser();
-        $empresa=$this->getDoctrine()->getRepository(Empresa::class)->find($user->getEmpresaActual());
-        $cuentas=$empresa->getCuentas();
         $form = $this->createForm(MateriaType::class, $materium);
         $form->handleRequest($request);
 
         if ($form->isSubmitted() && $form->isValid()) {
-            $entityManager = $this->getDoctrine()->getManager();
-            $getcuentas=$_POST['cboEmpresa'];
-
-            foreach($getcuentas as $getcuenta){
-                $cuenta=$this->getDoctrine()->getRepository(Cuenta::class)->find($getcuenta);
-                
-                $cuentaMateria=new CuentaMateria();
-
-                $cuentaMateria->setCuenta($cuenta);
-                $cuentaMateria->setMateria($materium);
-                
-                $entityManager->persist($cuentaMateria);
-                $entityManager->flush();
-                
-            }
             $this->getDoctrine()->getManager()->flush();
 
             return $this->redirectToRoute('materia_index');
@@ -126,85 +85,76 @@ class MateriaController extends AbstractController
         return $this->render('materia/edit.html.twig', [
             'materium' => $materium,
             'form' => $form->createView(),
-            'cuentas'=>$cuentas,
-            'cuentas_sel'=>$materium->getCuentaMaterias(),
         ]);
     }
-     /**
+
+    /**
      * @Route("/{id}/causa_letras", name="materia_causa_letras", methods={"GET"})
      */
-    public function letras(Materia $materia
-                            ): JsonResponse    
+    public function letras(Materia $materia): JsonResponse
     {
-       
-        $letras=[];
-        if($materia->getCausaLetras()->count()==0){
-            return new JsonResponse($letras,400);
+        $letras = [];
+        if ($materia->getCausaLetras()->count() == 0) {
+            return new JsonResponse($letras, 400);
         }
         foreach ($materia->getCausaLetras() as $letra) {
-            $letras[]=$letra->getNombre();
+            $letras[] = $letra->getNombre();
         }
-        return new JsonResponse($letras,200);
+
+        return new JsonResponse($letras, 200);
     }
+
     /**
+     * Materias de la empresa (tenant). El {id} de la ruta se conserva por
+     * compatibilidad con los llamados existentes (antes era el id de la Cuenta);
+     * la materia ya no depende de la Cuenta.
+     *
      * @Route("/{id}/combo", name="materia_combo", methods={"GET","POST"})
      */
-    public function combo(Cuenta $cuenta, CuentaMateriaRepository $cuentaMateriaRepository): Response
+    public function combo(int $id, MateriaRepository $materiaRepository): Response
     {
-
+        $user = $this->getUser();
 
         return $this->render('materia/combo.html.twig', [
-            'cuenta_materias' => $cuentaMateriaRepository->findBy(['cuenta'=>$cuenta,'estado'=>1]),
-            
+            'materias' => $materiaRepository->findBy(['empresa' => $user->getEmpresaActual()], ['nombre' => 'ASC']),
         ]);
     }
-    
-     /**
+
+    /**
+     * Cortes válidos para una materia.
+     *
      * @Route("/{id}/corte_combo", name="materia_corte_combo", methods={"GET","POST"})
      */
-    public function corteCombo(Cuenta $cuenta, 
-                            CorteRepository $corteRepository, 
-                            CuentaMateriaRepository $cuentaMateriaRepository, 
-                            MateriaCorteRepository $materiaCorteRepository): Response
+    public function corteCombo(Materia $materia, MateriaCorteRepository $materiaCorteRepository): Response
     {
-        $cuentaMateria = $cuentaMateriaRepository->findOneBy(["cuenta"=>$cuenta->getId()]);
-        $materiaCortes = $materiaCorteRepository->findBy(['materia'=>$cuentaMateria->getMateria()]);    
         return $this->render('materia/comboCorte.html.twig', [
-            'cortes' => $materiaCortes
+            'cortes' => $materiaCorteRepository->findBy(['materia' => $materia]),
         ]);
     }
 
     /**
      * @Route("/{id}", name="materia_delete", methods={"DELETE"})
      */
-    public function delete(Request $request, Materia $materium, ContratoRepository $contratoRepository): Response
+    public function delete(Request $request, Materia $materium, CausaRepository $causaRepository, MateriaCorteRepository $materiaCorteRepository): Response
     {
         if ($this->isCsrfTokenValid('delete'.$materium->getId(), $request->request->get('_token'))) {
             $entityManager = $this->getDoctrine()->getManager();
 
+            // No se puede borrar una materia que tiene causas asociadas.
+            if ($causaRepository->count(['materia' => $materium]) > 0) {
+                $this->addFlash('error', 'No se puede eliminar la materia: tiene causas asociadas.');
+
+                return $this->redirectToRoute('materia_index');
+            }
 
             foreach ($materium->getMateriaEstrategias() as $materia_estrategia) {
-                foreach ($materia_estrategia->getMees() as $mee) {
-                    foreach ($mee->getContratoMees() as $contrato_mee) {
-                        $entityManager->remove($contrato_mee);
-                        $entityManager->flush();
-                    }
-                    $entityManager->remove($mee);
-                    $entityManager->flush();
-
-                }
                 $entityManager->remove($materia_estrategia);
-                $entityManager->flush();
             }
-            foreach ($materium->getCarteras() as $cartera) {
-                $contratos = $contratoRepository->findBy(['cartera'=>$cartera]);
-                foreach ($contratos as $contrato) {
-                    $contrato->setCartera(null);
-                    $entityManager->persist($contrato);
-                    $entityManager->flush();
-                }
-                $entityManager->remove($cartera);
-                $entityManager->flush();
+            foreach ($materium->getCausaLetras() as $causaLetra) {
+                $entityManager->remove($causaLetra);
+            }
+            foreach ($materiaCorteRepository->findBy(['materia' => $materium]) as $materiaCorte) {
+                $entityManager->remove($materiaCorte);
             }
 
             $entityManager->remove($materium);
@@ -213,6 +163,4 @@ class MateriaController extends AbstractController
 
         return $this->redirectToRoute('materia_index');
     }
-
-    
 }

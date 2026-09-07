@@ -134,9 +134,10 @@ class JefeProcesosController extends AbstractController
 
                 $usuarioCuenta->setCuenta($cuenta);
                 $usuarioCuenta->setUsuario($usuario);
-                
+
                 $entityManager->persist($usuarioCuenta);
                 $entityManager->flush();
+                $usuario->setEmpresa($cuenta->getEmpresa());
                 $usuario->setEmpresaActual($user->getEmpresaActual());
                 $entityManager->persist($usuario);
                 $entityManager->flush();
@@ -259,13 +260,13 @@ class JefeProcesosController extends AbstractController
 
                 $usuarioCuenta->setCuenta($cuenta);
                 $usuarioCuenta->setUsuario($usuario);
-                
+
                 $entityManager->persist($usuarioCuenta);
                 $entityManager->flush();
 
+                $usuario->setEmpresa($cuenta->getEmpresa());
                 if(is_null($usuario->getEmpresaActual())){
                     $usuario->setEmpresaActual($user->getEmpresaActual());
-
                 }
             }
             $entityManager->persist($usuario);

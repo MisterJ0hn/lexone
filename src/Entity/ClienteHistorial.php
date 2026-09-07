@@ -25,22 +25,28 @@ class ClienteHistorial
     private $cliente;
 
     /**
-     * @ORM\Column(type="string", length=255)
+     * Todos los campos de datos son nullable: en cada modificación se guarda solo
+     * el dato que cambió (con su valor anterior) y los demás quedan en null.
+     *
+     * @ORM\Column(type="string", length=255, nullable=true)
      */
     private $nombre;
 
     /**
-     * @ORM\Column(type="string", length=255)
+     * Cifrado (AES-256-GCM, ver App\Doctrine\EncryptedStringType). Sin columna hash:
+     * esta tabla es solo un historial de auditoría, no se busca por estos campos.
+     *
+     * @ORM\Column(type="encrypted_string", length=255, nullable=true)
      */
     private $rut;
 
     /**
-     * @ORM\Column(type="string", length=255)
+     * @ORM\Column(type="encrypted_string", length=255)
      */
     private $correo;
 
     /**
-     * @ORM\Column(type="string", length=255)
+     * @ORM\Column(type="encrypted_string", length=255)
      */
     private $telefono;
 
@@ -50,7 +56,7 @@ class ClienteHistorial
     private $sexo;
 
     /**
-     * @ORM\Column(type="string", length=255, nullable=true)
+     * @ORM\Column(type="encrypted_string", length=255, nullable=true)
      */
     private $claveUnica;
 
@@ -65,11 +71,11 @@ class ClienteHistorial
     private $usuarioModificacion;
 
     /**
-     * @ORM\Column(type="string", length=255, nullable=true)
+     * @ORM\Column(type="encrypted_string", length=255, nullable=true)
      */
     private $direccion;
      /**
-     * @ORM\Column(type="string", length=255)
+     * @ORM\Column(type="encrypted_string", length=255)
      */
     private $telefonoRecado;
 

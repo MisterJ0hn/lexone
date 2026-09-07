@@ -7,6 +7,9 @@
   <!-- Tell the browser to be responsive to screen width -->
   <meta name="viewport" content="width=device-width, initial-scale=1">
 
+
+  <!-- reCAPTCHA -->
+  <script src="https://www.google.com/recaptcha/api.js" async defer></script>
   <!-- Font Awesome -->
   <link rel="stylesheet" href="build/adminlte/plugins/fontawesome-free/css/all.min.css">
   <!-- Ionicons -->
@@ -51,6 +54,11 @@
                             <div class="input-group-text">
                                 <span class="fas fa-lock"></span>
                             </div>
+                        </div>
+                    </div>
+                    <div class="row mb-3">
+                        <div class="col-12">
+                            <div class="g-recaptcha" data-sitekey="{{ recaptcha_site_key }}"></div>
                         </div>
                     </div>
                     <div class="row">

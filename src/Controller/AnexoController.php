@@ -9,12 +9,12 @@ use App\Entity\Cuota;
 use App\Form\ContratoAnexoType;
 use App\Repository\CausaRepository;
 use App\Repository\ContratoAnexoRepository;
-use App\Repository\CuentaMateriaRepository;
 use App\Repository\CuotaRepository;
 use App\Repository\DiasPagoRepository;
 use App\Repository\JuzgadoCuentaRepository;
 use App\Repository\JuzgadoRepository;
 use App\Repository\MateriaEstrategiaRepository;
+use App\Repository\MateriaRepository;
 use Symfony\Bundle\FrameworkBundle\Controller\AbstractController;
 use Symfony\Component\HttpFoundation\Request;
 use Symfony\Component\HttpFoundation\Response;
@@ -57,13 +57,13 @@ class AnexoController extends AbstractController
     /**
      * @Route("/{id}/causas", name="anexo_causas", methods={"GET","POST"})
      */
-    public function causas(Contrato $contrato, 
-                            CuotaRepository $cuotaRepository, 
-                            JuzgadoRepository $juzgadoRepository, 
-                            CuentaMateriaRepository $cuentaMateriaRepository,
+    public function causas(Contrato $contrato,
+                            CuotaRepository $cuotaRepository,
+                            JuzgadoRepository $juzgadoRepository,
                             DiasPagoRepository $diasPagoRepository,
                             ContratoAnexoRepository $contratoAnexoRepository,
                             MateriaEstrategiaRepository $materiaEstrategiaRepository,
+                            MateriaRepository $materiaRepository,
                             JuzgadoCuentaRepository $juzgadoCuentaRepository,
                             CausaRepository $causaRepository,
                             Request $request): Response
@@ -105,25 +105,45 @@ class AnexoController extends AbstractController
             $entityManager->persist($contratoAnexo);
             $entityManager->flush();
 
-           $submaterias=$request->request->get('hdSubMateria');
+           $materiasCausa=$request->request->get('hdMateria');
+            $submaterias=$request->request->get('hdSubMateria');
             $letra = $request->request->get('hdLetraCausa');
             $rol = $request->request->get('hdRolCausa');
             $anio = $request->request->get('hdAnioCausa');
             $caratulados=$request->request->get('hdCaratulado');
             $hdjuzgados=$request->request->get('hdJuzgado');
 
-            
+            $materiasHabilitadas=[];
+            foreach ($materiaRepository->findBy(['empresa'=>$contrato->getAgenda()->getEmpresa()]) as $m) {
+                $materiasHabilitadas[$m->getId()]=true;
+            }
 
             $this->calularCuotas($contratoAnexo);
 
             $countCausa=count($submaterias);
-            for ($i=0; $i < $countCausa ; $i++) { 
-                
+            for ($i=0; $i < $countCausa ; $i++) {
+
                 $causa=new Causa();
                 $causa->setEstado(1);
                 $causa->setAgenda($contrato->getAgenda());
                // echo $contratoAnexo->getId();
                 $causa->setAnexo($contratoAnexoRepository->find($contratoAnexo->getId()));
+
+                $materia=null;
+                if(isset($materiasCausa[$i]) && $materiasCausa[$i]!=="" && isset($materiasHabilitadas[(int)$materiasCausa[$i]])){
+                    $materia=$materiaRepository->find($materiasCausa[$i]);
+                }
+                $materiaEstrategia=null;
+                if(null !== $submaterias[$i] && $submaterias[$i]!==""){
+                    $materiaEstrategia=$materiaEstrategiaRepository->find($submaterias[$i]);
+                    if($materia===null && $materiaEstrategia!==null){
+                        $materia=$materiaEstrategia->getMateria();
+                    }
+                }
+                if($materia===null){
+                    continue;
+                }
+                $causa->setMateria($materia);
                 if(null !== $letra[$i]){
                     $causa->setLetra($letra[$i]);
                 }
@@ -136,8 +156,8 @@ class AnexoController extends AbstractController
                 if(null !== $caratulados[$i]){
                     $causa->setCausaNombre($caratulados[$i]);
                 }
-                if(null !== $submaterias[$i]){
-                    $causa->setMateriaEstrategia($materiaEstrategiaRepository->find($submaterias[$i]));
+                if($materiaEstrategia!==null && $materiaEstrategia->getMateria()->getId()===$materia->getId()){
+                    $causa->setMateriaEstrategia($materiaEstrategia);
                 }
                 if(null !== $hdjuzgados[$i]){
                     $juzgado=$juzgadoRepository->find($hdjuzgados[$i]);
@@ -183,7 +203,7 @@ class AnexoController extends AbstractController
             'juzgados'=>$juzgados,
             'diasPagos'=>$diasPagoRepository->findAll(),
             'contrato_causas'=>$causaRepository->findBy(['agenda'=>$contrato->getAgenda(),'estado'=>1]),
-            'cuenta_materias'=>$cuentaMateriaRepository->findBy(['cuenta'=>$contrato->getAgenda()->getCuenta(),'estado'=>1]),
+            'materias'=>$materiaRepository->findBy(['empresa'=>$contrato->getAgenda()->getEmpresa()],['nombre'=>'ASC']),
         ]);
 
     }

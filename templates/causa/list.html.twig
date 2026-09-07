@@ -4,7 +4,7 @@
 <table class="table table-head-fixed text-nowrap table-striped table-sm">
  <thead>
     <tr>
-       
+        <th>Materia</th>
         <th>Servicio</th>
         <th>Id Causa</th>
         <th>Caratulado</th>
@@ -15,9 +15,11 @@
 <tbody>
 {% for causa in causas %}
 <tr>
-    
     <td>
-        {{causa.materiaEstrategia.estrategiaJuridica}}
+        {{causa.materia.nombre}}
+    </td>
+    <td>
+        {{causa.materiaEstrategia ? causa.materiaEstrategia.estrategiaJuridica : ''}}
     </td>
     <td>
         {{causa.idCausa}}

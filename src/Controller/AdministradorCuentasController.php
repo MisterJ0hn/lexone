@@ -84,10 +84,13 @@ class AdministradorCuentasController extends AbstractController
     {
         $this->denyAccessUnlessGranted('create','administrador_cuentas');
         $user=$this->getUser();
-        $pagina=$moduloPerRepository->findOneByName('administrador_cuentas',1);
+        $pagina=$moduloPerRepository->findOneByName('administrador_cuentas',$user->getEmpresaActual());
         $usuario = new Usuario();
         $usuario->setEstado(1);
-        $empresa=$this->getDoctrine()->getRepository(Empresa::class)->find(1);
+        // La empresa del nuevo administrador de cuentas es la empresa en la que
+        // opera quien lo crea: asi las cuentas ofrecidas en el formulario y la
+        // membresia resultante quedan en la empresa correcta (ver TenantSubscriber).
+        $empresa=$this->getDoctrine()->getRepository(Empresa::class)->find($user->getEmpresaActual());
          
         $cuentas=$empresa->getCuentas();
         
@@ -133,22 +136,8 @@ class AdministradorCuentasController extends AbstractController
 
             $getcuentas=$_POST['cboEmpresa'];
          
-            foreach($getcuentas as $getcuenta){
-                $cuenta=$this->getDoctrine()->getRepository(Cuenta::class)->find($getcuenta);
-                
-                $usuarioCuenta=new UsuarioCuenta();
-
-                $usuarioCuenta->setCuenta($cuenta);
-                $usuarioCuenta->setUsuario($usuario);
-                
-                $entityManager->persist($usuarioCuenta);
-                $entityManager->flush();
-                $usuario->setEmpresaActual($user->getEmpresaActual());
-                $entityManager->persist($usuario);
-                $entityManager->flush();
-            }
             
-            $privilegioTipousuarios=$privilegioTipousuarioRepository->findByEmpresa(1,$usuario->getUsuarioTipo()->getId());
+            $privilegioTipousuarios=$privilegioTipousuarioRepository->findByEmpresa($user->getEmpresaActual(),$usuario->getUsuarioTipo()->getId());
             foreach($privilegioTipousuarios as $privilegioTipousuario){
                 $privilegio=$privilegioRepository->findBy(["moduloPer"=>$privilegioTipousuario->getModuloPer()->getId(),"usuario"=>$usuario->getId()]);
                 if(!$privilegio){
@@ -207,7 +196,7 @@ class AdministradorCuentasController extends AbstractController
         $this->denyAccessUnlessGranted('edit','administrador_cuentas');
         $user=$this->getUser();
         $pagina=$moduloPerRepository->findOneByName('administrador_cuentas',$user->getEmpresaActual());
-        $empresa=$this->getDoctrine()->getRepository(Empresa::class)->find(1);
+        $empresa=$this->getDoctrine()->getRepository(Empresa::class)->find($user->getEmpresaActual());
         $usuarioCuenta=$this->getDoctrine()->getRepository(UsuarioCuenta::class)->findOneBy(['usuario'=>$usuario->getId()]);
    
         $usuarioCategorias=$empresa->getUsuarioCategorias();
@@ -276,17 +265,17 @@ class AdministradorCuentasController extends AbstractController
 
                 $usuarioCuenta->setCuenta($cuenta);
                 $usuarioCuenta->setUsuario($usuario);
-                
+
                 $entityManager->persist($usuarioCuenta);
                 $entityManager->flush();
+                $usuario->setEmpresa($cuenta->getEmpresa());
                 if(is_null($usuario->getEmpresaActual())){
                     $usuario->setEmpresaActual($cuenta->getEmpresa()->getId());
-
                 }
             }
             $entityManager->persist($usuario);
             $entityManager->flush();
-            
+
             return $this->redirectToRoute('administrador_cuentas_index');
         }
         $id_cuenta=null;

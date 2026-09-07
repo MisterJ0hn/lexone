@@ -11,7 +11,6 @@ use App\Entity\Ciudad;
 use App\Entity\Comuna;
 use App\Form\ContratoType;
 use App\Entity\AgendaObservacion;
-use App\Entity\Cartera;
 use App\Entity\Causa;
 use App\Entity\CausaObservacion;
 use App\Entity\Cliente;
@@ -30,7 +29,6 @@ use App\Repository\DiasPagoRepository;
 use App\Repository\UsuarioRepository;
 use App\Repository\UsuarioTipoRepository;
 use App\Repository\AgendaStatusRepository;
-use App\Repository\CarteraRepository;
 use App\Repository\CausaObservacionRepository;
 use App\Repository\ModuloPerRepository;
 use App\Repository\CuotaRepository;
@@ -38,20 +36,18 @@ use App\Repository\ConfiguracionRepository;
 use App\Repository\LotesRepository;
 use App\Repository\RegionRepository;
 use App\Repository\CiudadRepository;
+use App\Repository\ClienteHistorialRepository;
 use App\Repository\ComunaRepository;
 use App\Repository\ContratoAudiosRepository;
 use App\Repository\ContratoObservacionRepository;
 use App\Repository\CorteRepository;
-use App\Repository\CuentaMateriaRepository;
 use App\Repository\JuzgadoCuentaRepository;
 use App\Repository\LineaTiempoTerminadaRepository;
 
 use App\Repository\LineaTiempoEtapasRepository;
 use App\Repository\LineaTiempoObservacionRepository;
-use App\Repository\MateriaCorteRepository;
 use App\Repository\MateriaEstrategiaRepository;
-
-use App\Repository\UsuarioCarteraRepository;
+use App\Repository\MateriaRepository;
 use Symfony\Bundle\FrameworkBundle\Controller\AbstractController;
 use Symfony\Component\HttpFoundation\Request;
 use Symfony\Component\HttpFoundation\Response;
@@ -127,22 +123,9 @@ class ContratoController extends AbstractController
             case 1:
             case 8:
             case 13:
+            case 7:
                 $query=$contratoRepository->findByPers(null,$user->getEmpresaActual(),$compania,$filtro,null,$fecha);
                 $companias=$cuentaRepository->findByPers($user->getId(),1);
-                break;
-            case 7:
-                $carteras;
-                foreach($user->getUsuarioCarteras() as $usuarioCartera){
-                    $carteras[]=$usuarioCartera->getCartera()->getId();
-                }
-                if(count($carteras)>0){
-                    $fecha.=" and c.cartera in (".implode(",",$carteras).") ";
-                }else{
-                    $fecha.=" and c.cartera is null ";
-                }
-
-                $query=$contratoRepository->findByPers(null,null,$compania,$filtro,null,$fecha);
-                $companias=$cuentaRepository->findByPers($user->getId());
                 break;
             case 12://Cobradores
                 $lotes;
@@ -342,8 +325,7 @@ class ContratoController extends AbstractController
                     RegionRepository $regionRepository,
                     ComunaRepository $comunaRepository,
                     CiudadRepository $ciudadRepository,
-               
-                    CuentaMateriaRepository $cuentaMateriaRepository): Response
+                    MateriaRepository $materiaRepository): Response
     {
         $this->denyAccessUnlessGranted('edit','contrato');
         $user=$this->getUser();
@@ -561,7 +543,7 @@ class ContratoController extends AbstractController
             'diasPagos'=>$diasPagoRepository->findAll(),
             'sucursales'=>$sucursalRepository->findBy(['cuenta'=>$contrato->getAgenda()->getCuenta()->getId()]),
             'regiones'=>$regionRepository->findAll(),
-            'cuenta_materias'=>$cuentaMateriaRepository->findBy(['cuenta'=>$contrato->getAgenda()->getCuenta(),'estado'=>1]),
+            'materias'=>$materiaRepository->findBy(['empresa'=>$user->getEmpresaActual()],['nombre'=>'ASC']),
             
         ]);
     }
@@ -586,8 +568,7 @@ class ContratoController extends AbstractController
                             RegionRepository $regionRepository,
                             ComunaRepository $comunaRepository,
                             CiudadRepository $ciudadRepository,
-                          
-                            CuentaMateriaRepository $cuentaMateriaRepository
+                            MateriaRepository $materiaRepository
                             ): Response
     {
         $this->denyAccessUnlessGranted('create','panel_abogado');
@@ -822,7 +803,7 @@ class ContratoController extends AbstractController
             'diasPagos'=>$diasPagoRepository->findAll(),
             'sucursales'=>$sucursalRepository->findBy(['cuenta'=>$contrato->getAgenda()->getCuenta()->getId()]),
             'regiones'=>$regionRepository->findAll(),
-            'cuenta_materias'=>$cuentaMateriaRepository->findBy(['cuenta'=>$contrato->getAgenda()->getCuenta(),'estado'=>1]),
+            'materias'=>$materiaRepository->findBy(['empresa'=>$user->getEmpresaActual()],['nombre'=>'ASC']),
             
         ]);
     }
@@ -949,26 +930,21 @@ class ContratoController extends AbstractController
     /**
      * @Route("/{id}/linea_tiempo", name="contrato_linea_tiempo", methods={"GET","POST"})
      */
-    function lineaTiempo(Contrato $contrato, 
-                        ModuloPerRepository $moduloPerRepository,
-                        MateriaEstrategiaRepository $materiaEstrategiaRepository,
-                        MateriaCorteRepository $materiaCorteRepository,
-                        CuentaMateriaRepository $cuentaMateriaRepository): Response
+    function lineaTiempo(Contrato $contrato,
+                        ModuloPerRepository $moduloPerRepository): Response
     {
         $this->denyAccessUnlessGranted('create','linea_tiempo');
         $user=$this->getUser();
         $pagina=$moduloPerRepository->findOneByName('linea_tiempo',$user->getEmpresaActual());
 
         $cuenta=$contrato->getAgenda()->getCuenta();
-        $cuenta_materia=$cuentaMateriaRepository->findOneBy(['cuenta'=>$cuenta->getId(),'estado'=>1]);
 
+        // Cada causa lleva su propia materia; los combos de servicio/corte/letras del
+        // modal de edición se cargan por AJAX según la materia de la causa editada.
         return $this->render('contrato/lineaTiempo.html.twig', [
             'contrato' => $contrato,
             'pagina'=>$pagina->getNombre(),
             'juzgados' => $cuenta->getJuzgadoCuentas(),
-            'servicios'=>$materiaEstrategiaRepository->findBy(['materia'=>$cuenta_materia->getMateria()->getId(),'estado'=>1]),
-             'cortes'=>$materiaCorteRepository->findBy(['materia'=>$cuenta_materia->getMateria()->getId()]),
-            'materiaId'=>$cuenta_materia->getMateria()->getId(),
         ]);
     }
 
@@ -1028,11 +1004,16 @@ class ContratoController extends AbstractController
 
         $terminada!=null?$etapaInicio=$terminada->getLineaTiempoEtapas()->getId():$etapaInicio=0;
 
-                
+        // La causa necesita un servicio (materiaEstrategia) con línea de tiempo para
+        // avanzar etapas.
+        $materiaEstrategia=$causa->getMateriaEstrategia();
+        $lineaTiempo=$materiaEstrategia ? $materiaEstrategia->getEstrategiaJuridica()->getLineaTiempo() : null;
+        if($lineaTiempo===null){
+            $this->addFlash('error','La causa no tiene un servicio con línea de tiempo asignada.');
+            return $this->redirectToRoute('contrato_linea_tiempo_detalle',['id'=>$causa->getId()]);
+        }
 
-       
-
-        $etapas=$lineaTiempoEtapaRepository->findByRango($etapaInicio,$etapa1->getId(), $causa->getMateriaEstrategia()->getEstrategiaJuridica()->getLineaTiempo()->getId());
+        $etapas=$lineaTiempoEtapaRepository->findByRango($etapaInicio,$etapa1->getId(), $lineaTiempo->getId());
         
 
         foreach ($etapas as $etapa) {
@@ -1073,7 +1054,6 @@ class ContratoController extends AbstractController
         $user=$this->getUser();
         $contrato=$causa->getAgenda()->getContrato();
 
-        $lineaTiempo=$causa->getMateriaEstrategia()->getEstrategiaJuridica()->getLineaTiempo();
         if($request->request->get('txtObservacion')!=null){
             $observacion=new CausaObservacion();
             $observacion->setContrato($contrato);
@@ -1091,22 +1071,47 @@ class ContratoController extends AbstractController
         return $this->redirectToRoute('contrato_linea_tiempo',['id'=>$contrato->getId()]);
     }
 
+    /**
+     * @Route("/{id}/historial_campo/{campo}", name="contrato_historial_campo", methods={"GET"})
+     */
+    public function historialCampo(Contrato $contrato,
+                                    string $campo,
+                                    ClienteHistorialRepository $clienteHistorialRepository): Response
+    {
+        $this->denyAccessUnlessGranted('edit','modificar_contrato');
 
+        if (!isset(ClienteHistorialRepository::CAMPOS_CONSULTABLES[$campo])) {
+            throw $this->createNotFoundException('Campo de historial no válido.');
+        }
+
+        $cliente = $contrato->getCliente();
+
+        return $this->render('contrato/_historial_campo.html.twig', [
+            'etiqueta' => ClienteHistorialRepository::CAMPOS_CONSULTABLES[$campo],
+            'campo' => $campo,
+            'historial' => $cliente ? $clienteHistorialRepository->findHistorialCampo($cliente, $campo) : [],
+        ]);
+    }
     /**
      * @Route("/{id}/observacion_modal", name="contrato_observacion_modal", methods={"GET"})
      */
     public function observacionModal(Contrato $contrato,
                                     ContratoObservacionRepository $contratoObservacionRepository,
-                                    CausaObservacionRepository $causaObservacionRepository): Response
+                                    CausaObservacionRepository $causaObservacionRepository,
+                                    ClienteHistorialRepository $clienteHistorialRepository): Response
     {
         $this->denyAccessUnlessGranted('edit','modificar_contrato');
 
         $tieneObservaciones = $contratoObservacionRepository->count(['contrato'=>$contrato]) > 0
             || $causaObservacionRepository->count(['contrato'=>$contrato]) > 0;
 
+        $cliente = $contrato->getCliente();
+
         return $this->render('contrato/_observacion.html.twig', [
             'contrato' => $contrato,
             'tieneObservaciones' => $tieneObservaciones,
+            // Valores ya usados antes en cada campo, para avisar mientras se escribe.
+            'valoresHistorial' => $cliente ? $clienteHistorialRepository->valoresPorCampo($cliente) : [],
         ]);
     }
 
@@ -1118,7 +1123,7 @@ class ContratoController extends AbstractController
                                     ContratoObservacionRepository $contratoObservacionRepository,
                                     CausaObservacionRepository $causaObservacionRepository): Response
     {
-        $this->denyAccessUnlessGranted('edit','modificar_contrato');
+         $this->denyAccessUnlessGranted('edit','modificar_contrato');
         $user = $this->getUser();
 
         $tieneObservaciones = $contratoObservacionRepository->count(['contrato'=>$contrato]) > 0
@@ -1128,29 +1133,56 @@ class ContratoController extends AbstractController
 
         $cliente = $contrato->getCliente();
 
-        $clienteHistorial = new ClienteHistorial();
-        $clienteHistorial->setCliente($cliente);
-        $clienteHistorial->setNombre($cliente->getNombre());
-        $clienteHistorial->setRut($cliente->getRut());
-        $clienteHistorial->setCorreo($cliente->getCorreo());
-        $clienteHistorial->setTelefono($cliente->getTelefono());
-        $clienteHistorial->setSexo($cliente->getSexo());
-        $clienteHistorial->setClaveUnica($cliente->getClaveUnica());
-        $clienteHistorial->setTelefonoRecado($cliente->getTelefonoRecado());
-        $clienteHistorial->setDireccion($cliente->getDireccion());
-        $clienteHistorial->setFechaModificacion(new \DateTime());
-        $clienteHistorial->setUsuarioModificacion($user->getNombre());
-        $entityManager->persist($clienteHistorial);
+        if (!$cliente) {
+            return new JsonResponse(['success' => false, 'message' => 'El contrato no tiene un cliente asociado.'], 400);
+        }
 
-        $cliente->setNombre($request->request->get('txtNombre'));
-        $cliente->setRut($request->request->get('txtRut'));
-        $cliente->setTelefono($request->request->get('txtTelefono'));
-        $cliente->setCorreo($request->request->get('txtEmail'));
-        $cliente->setSexo($request->request->get('cboSexo'));
-        $cliente->setClaveUnica($request->request->get('txtClaveUnica'));
-        $cliente->setTelefonoRecado($request->request->get('txtTelefonoRecado'));
-        $cliente->setDireccion($request->request->get('txtDireccion'));
-        $entityManager->persist($cliente);
+        $txtNombre = trim((string) $request->request->get('txtNombre'));
+        $txtEmail = trim((string) $request->request->get('txtEmail'));
+        $txtTelefono = trim((string) $request->request->get('txtTelefono'));
+        $txtDireccion = trim((string) $request->request->get('txtDireccion'));
+
+        if ($txtNombre === '' || $txtEmail === '' || $txtTelefono === '' || $txtDireccion === '') {
+            return new JsonResponse(['success' => false, 'message' => 'Debe completar nombre, correo, teléfono y dirección.'], 400);
+        }
+
+        // En el historial se guarda solo el dato que cambia: los campos que no se
+        // modificaron quedan en null en la fila de cliente_historial, y si no cambió
+        // nada no se genera fila.
+        $clienteHistorial = new ClienteHistorial();
+        $huboCambios = false;
+
+        if ($txtNombre !== (string) $cliente->getNombre()) {
+            $clienteHistorial->setNombre($cliente->getNombre());
+            $cliente->setNombre($txtNombre);
+            $huboCambios = true;
+        }
+
+        if ($txtEmail !== (string) $cliente->getCorreo()) {
+            $clienteHistorial->setCorreo($cliente->getCorreo());
+            $cliente->setCorreo($txtEmail);
+            $huboCambios = true;
+        }
+
+        if ($txtTelefono !== (string) $cliente->getTelefono()) {
+            $clienteHistorial->setTelefono($cliente->getTelefono());
+            $cliente->setTelefono($txtTelefono);
+            $huboCambios = true;
+        }
+
+        if ($txtDireccion !== (string) $cliente->getDireccion()) {
+            $clienteHistorial->setDireccion($cliente->getDireccion());
+            $cliente->setDireccion($txtDireccion);
+            $huboCambios = true;
+        }
+
+        if ($huboCambios) {
+            $clienteHistorial->setCliente($cliente);
+            $clienteHistorial->setFechaModificacion(new \DateTime());
+            $clienteHistorial->setUsuarioModificacion($user->getNombre());
+            $entityManager->persist($clienteHistorial);
+            $entityManager->persist($cliente);
+        }
 
         if (!$tieneObservaciones) {
 
@@ -1218,66 +1250,6 @@ class ContratoController extends AbstractController
         return $this->render('contrato/_anexos.html.twig',[
             'contrato'=>$contrato
         ]);
-    }
-
-    /**
-     * @Route("/{id}/cartera", name="contrato_cartera", methods={"GET","POST"})
-     */
-    public function cartera(Contrato $contrato, 
-                            Request $request,
-                            CuentaMateriaRepository $cuentaMateriaRepository,
-                            CarteraRepository $carteraRepository,
-                            UsuarioCarteraRepository $usuarioCarteraRepository): Response
-    {
-        $cuentaMateria=$cuentaMateriaRepository->findOneBy(['cuenta'=>$contrato->getAgenda()->getCuenta(),'estado'=>true]);
-        $carteras=$carteraRepository->findBy(['materia'=>$cuentaMateria->getMateria(),'estado'=>true,'asignado'=>1]);
-        
-        if($request->request->get('cboCarteras')){
-            $cartera=$carteraRepository->find($request->request->get('cboCarteras'));
-
-            $contrato->setCartera($cartera);
-            $contrato->setCarteraOrden($cartera->getNombre());
-
-
-            $usuarioCarteras=$usuarioCarteraRepository->findBy(['cartera'=>$cartera]);
-            foreach ($usuarioCarteras as $usuarioCartera) {
-                $contrato->setTramitador($usuarioCartera->getUsuario());
-            }
-
-
-            $entityManager = $this->getDoctrine()->getManager();
-            $entityManager->persist($contrato);
-            $entityManager->flush();
-
-           
-            
-
-
-            return $this->redirectToRoute('contrato_index');
-        }
-        return $this->render('contrato/cartera.html.twig',[
-            'contrato'=>$contrato,
-            'carteras'=>$carteras
-        ]);
-    }
-
-    /**
-     * @Route("/{id}/tramitador", name="contrato_tramitador", methods={"GET","POST"})
-     */
-    public function tramitadores(Cartera $cartera, 
-                            UsuarioCarteraRepository $usuarioCarteraRepository): Response
-    {
-        $tramitador=[];
-        $usuarioCarteras=$usuarioCarteraRepository->findBy(['cartera'=>$cartera]);
-        $i=0;
-        foreach ($usuarioCarteras as $usuarioCartera) {
-            $i++;
-            $tramitador=array("nombre"=>$usuarioCartera->getUsuario()->getNombre());
-        }
-        if($i==0){
-            $tramitador=array("nombre"=>'');
-        }
-        return $this->json($tramitador);
     }
 
     /**

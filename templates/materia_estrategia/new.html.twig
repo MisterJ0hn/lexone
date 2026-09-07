@@ -13,13 +13,10 @@
                 {{ materia_estrategium.materia.nombre}}
             </div>
             <div class="col-sm-6 col-md-6">
-                <small class="text-muted">Compañia(s)</small><br>
-                {% for cuenta_materia in materia_estrategium.materia.cuentaMaterias %}
-                    {{ cuenta_materia.cuenta.nombre}}<br>
-                {% endfor %}
-               
+                <small class="text-muted">Empresa</small><br>
+                {{ materia_estrategium.materia.empresa.nombre }}
             </div>
-            
+
         </div>
 
     </div>

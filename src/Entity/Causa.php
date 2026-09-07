@@ -21,6 +21,20 @@ class Causa
 
     
     /**
+     * Materia (área de práctica: Civil, Laboral, Familia…) de esta causa.
+     * La materia pertenece a la Empresa; un contrato puede abarcar varias materias,
+     * una por causa.
+     *
+     * @ORM\ManyToOne(targetEntity=Materia::class, inversedBy="causas")
+     * @ORM\JoinColumn(nullable=false)
+     */
+    private $materia;
+
+    /**
+     * Servicio/estrategia jurídica concreta dentro de la materia. Opcional: se
+     * puede elegir después de crear la causa. Si está seteada, su materia debe
+     * coincidir con $materia.
+     *
      * @ORM\ManyToOne(targetEntity=MateriaEstrategia::class)
      * @ORM\JoinColumn(nullable=true)
      */
@@ -117,20 +131,6 @@ class Causa
      */
     private $juzgado;
 
-    /**
-     * @ORM\OneToMany(targetEntity=PjudCausa::class, mappedBy="causa")
-     */
-    private $pjudCausas;
-
-    /**
-     * @ORM\Column(type="boolean", nullable=true)
-     */
-    private $estadoParaPjud;
-
-    /**
-     * @ORM\Column(type="string", length=50, nullable=true)
-     */
-    private $estadoConsultaPjud;
 
     /**
      * @ORM\Column(type="string", length=255, nullable=true)
@@ -143,12 +143,23 @@ class Causa
         $this->causaObservacions = new ArrayCollection();
         $this->detalleCuadernos = new ArrayCollection();
         $this->estrategiaJuridicaReporteArchivos = new ArrayCollection();
-        $this->pjudCausas = new ArrayCollection();
     }
 
     public function getId(): ?int
     {
         return $this->id;
+    }
+
+    public function getMateria(): ?Materia
+    {
+        return $this->materia;
+    }
+
+    public function setMateria(?Materia $materia): self
+    {
+        $this->materia = $materia;
+
+        return $this;
     }
 
     public function getMateriaEstrategia(): ?MateriaEstrategia
@@ -452,59 +463,7 @@ class Causa
         return $this;
     }
 
-    /**
-     * @return Collection<int, PjudCausa>
-     */
-    public function getPjudCausas(): Collection
-    {
-        return $this->pjudCausas;
-    }
-
-    public function addPjudCausa(PjudCausa $pjudCausa): self
-    {
-        if (!$this->pjudCausas->contains($pjudCausa)) {
-            $this->pjudCausas[] = $pjudCausa;
-            $pjudCausa->setCausa($this);
-        }
-
-        return $this;
-    }
-
-    public function removePjudCausa(PjudCausa $pjudCausa): self
-    {
-        if ($this->pjudCausas->removeElement($pjudCausa)) {
-            // set the owning side to null (unless already changed)
-            if ($pjudCausa->getCausa() === $this) {
-                $pjudCausa->setCausa(null);
-            }
-        }
-
-        return $this;
-    }
-
-    public function getEstadoParaPjud(): ?bool
-    {
-        return $this->estadoParaPjud;
-    }
-
-    public function setEstadoParaPjud(?bool $estadoParaPjud): self
-    {
-        $this->estadoParaPjud = $estadoParaPjud;
-
-        return $this;
-    }
-
-    public function getEstadoConsultaPjud(): ?string
-    {
-        return $this->estadoConsultaPjud;
-    }
-
-    public function setEstadoConsultaPjud(?string $estadoConsultaPjud): self
-    {
-        $this->estadoConsultaPjud = $estadoConsultaPjud;
-
-        return $this;
-    }
+   
 
     public function getEtapaPendiente(): ?string
     {

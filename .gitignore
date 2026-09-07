@@ -7,4 +7,6 @@
 /public/
 /var/
 /vendor/
+/old/
+/bkp/
 ###< symfony/framework-bundle ###

@@ -132,6 +132,9 @@ class EmpresaController extends AbstractController
             $usuarioTipo_managedcompany=$usuarioTipoRepository->findOneBy(['nombreInterno'=>'sys_admin']);
             $usuario=$usuarioRepository->find(1);
             $usuario->setUsuarioTipo($usuarioTipo_managedcompany);
+            if($usuario->getEmpresa()===null){
+                $usuario->setEmpresa($empresa);
+            }
             $entityManager->persist($usuario);
             $entityManager->flush();
             

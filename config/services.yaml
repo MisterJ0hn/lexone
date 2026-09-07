@@ -6,6 +6,8 @@
 parameters:
     url_raiz: '%kernel.project_dir%'
     url_root: '%kernel.project_dir%/public'
+    recaptcha_site_key: '%env(RECAPTCHA_SITE_KEY)%'
+    recaptcha_secret_key: '%env(RECAPTCHA_SECRET_KEY)%'
     url_web: 'https://127.0.0.1:8000/'
     pdf_contratos: '/build/contratos/pdf/'
     logos_empresa: '%kernel.project_dir%/public/build/img/empresas/'
@@ -34,3 +36,7 @@ services:
 
     # add more service definitions when explicit configuration is needed
     # please note that last definitions always *replace* previous ones
+
+    App\Service\RecaptchaService:
+        arguments:
+            $recaptchaSecretKey: '%recaptcha_secret_key%'

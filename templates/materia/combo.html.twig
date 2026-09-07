@@ -1,4 +1,4 @@
-
-{% for materia_cuenta in cuenta_materias %}
-<option value="{{ materia_cuenta.materia.id }}" selected>{{ materia_cuenta.materia.nombre }}</option>
+<option value="">Seleccione Materia</option>
+{% for materia in materias %}
+<option value="{{ materia.id }}">{{ materia.nombre }}</option>
 {% endfor %}

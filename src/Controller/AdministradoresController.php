@@ -132,14 +132,15 @@ class AdministradoresController extends AbstractController
 
                 $usuarioCuenta->setCuenta($cuenta);
                 $usuarioCuenta->setUsuario($usuario);
-                
+
                 $entityManager->persist($usuarioCuenta);
                 $entityManager->flush();
+                $usuario->setEmpresa($cuenta->getEmpresa());
                 $usuario->setEmpresaActual($cuenta->getEmpresa()->getId());
                 $entityManager->persist($usuario);
                 $entityManager->flush();
             }
-            
+
             $privilegioTipousuarios=$privilegioTipousuarioRepository->findBy(['tipousuario'=>$usuario->getUsuarioTipo()->getId()]);
             foreach($privilegioTipousuarios as $privilegioTipousuario){
                 $privilegio=$privilegioRepository->findBy(["moduloPer"=>$privilegioTipousuario->getModuloPer()->getId(),"usuario"=>$usuario->getId()]);
@@ -269,12 +270,12 @@ class AdministradoresController extends AbstractController
 
                 $usuarioCuenta->setCuenta($cuenta);
                 $usuarioCuenta->setUsuario($usuario);
-                
+
                 $entityManager->persist($usuarioCuenta);
                 $entityManager->flush();
+                $usuario->setEmpresa($cuenta->getEmpresa());
                 if(is_null($usuario->getEmpresaActual())){
                     $usuario->setEmpresaActual($cuenta->getEmpresa()->getId());
-
                 }
             }
             $entityManager->persist($usuario);

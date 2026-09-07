@@ -67,7 +67,17 @@ class Usuario implements UserInterface
      */
     private $usuarioTipo;
 
-   
+    /**
+     * Empresa a la que pertenece el usuario (membresia directa). Fuente de verdad
+     * de getEmpresaActual(). El super-admin (usuarioTipo=8) puede ademas operar
+     * otras empresas via el override de sesion (ver TenantSubscriber).
+     *
+     * @ORM\ManyToOne(targetEntity=Empresa::class)
+     * @ORM\JoinColumn(nullable=true)
+     */
+    private $empresa;
+
+
     /**
      * @ORM\OneToMany(targetEntity=UsuarioCuenta::class, mappedBy="usuario")
      */
@@ -79,9 +89,24 @@ class Usuario implements UserInterface
     private $privilegios;
 
     /**
+     * @deprecated Valor histórico persistido. La "empresa actual" ya no se decide
+     * escribiendo esta columna (eso mezclaba "a qué empresas puedo entrar" con
+     * "cuál estoy viendo ahora" y se rompía con sesiones/pestañas concurrentes).
+     * Ver $empresaActualOverride y App\EventListener\TenantSubscriber.
+     *
      * @ORM\Column(type="integer", nullable=true)
      */
     private $empresaActual;
+
+    /**
+     * Empresa "actual" resuelta para el request en curso. Deliberadamente sin
+     * anotacion de mapeo: TenantSubscriber la fija en cada request desde la
+     * sesion, asi que nunca puede colarse en un UPDATE ni persistirse por
+     * accidente cuando el usuario se guarda por otro motivo. getEmpresaActual()
+     * la prefiere sobre el valor historico de BD; todo el codigo existente que ya
+     * llama a getEmpresaActual() se beneficia sin cambios.
+     */
+    private $empresaActualOverride;
 
     /**
      * @ORM\Column(type="datetime", nullable=true)
@@ -334,12 +359,6 @@ class Usuario implements UserInterface
     private $fechaAviso;
 
     /**
-     * @ORM\OneToMany(targetEntity=UsuarioCartera::class, mappedBy="usuario")
-     */
-    private $usuarioCarteras;
-
-
-    /**
      * @ORM\OneToMany(targetEntity=CausaObservacion::class, mappedBy="usuarioRegistro")
      */
     private $causaObservacions;
@@ -359,7 +378,16 @@ class Usuario implements UserInterface
      */
     private $contratoArchivos;
 
-    
+        /**
+     * Fecha en que caduca la contraseña. NULL = sin caducidad configurada.
+     * @ORM\Column(type="datetime", nullable=true)
+     */
+    private $passwordExpiracion;
+
+    /**
+     * @ORM\OneToMany(targetEntity=PasswordHistorial::class, mappedBy="usuario", orphanRemoval=true)
+     */
+    private $passwordHistorials;
     
     public function __construct()
     {
@@ -378,11 +406,12 @@ class Usuario implements UserInterface
         $this->contratoAudios = new ArrayCollection();
         $this->tickets = new ArrayCollection();
         $this->ticketHistorials = new ArrayCollection();
-        $this->usuarioCarteras = new ArrayCollection();
         $this->causaObservacions = new ArrayCollection();
         $this->canals = new ArrayCollection();
         $this->recordatorios = new ArrayCollection();
         $this->contratoArchivos = new ArrayCollection();
+         $this->passwordHistorials = new ArrayCollection();
+        $this->passwordExpiracion= new  \DateTime(date("Y-m-d H:i:s"));
     }
 
     public function getId(): ?int
@@ -599,14 +628,53 @@ class Usuario implements UserInterface
         return $this;
     }
 
+    public function getEmpresa(): ?Empresa
+    {
+        return $this->empresa;
+    }
+
+    public function setEmpresa(?Empresa $empresa): self
+    {
+        $this->empresa = $empresa;
+
+        return $this;
+    }
+
+    /**
+     * Id de la empresa "actual" del usuario. Prioridad:
+     *  1. override de sesion (solo lo usa el super-admin al cambiar de empresa)
+     *  2. la empresa de membresia directa ($this->empresa)
+     *  3. el valor historico de la columna (fallback de transicion)
+     */
     public function getEmpresaActual(): ?int
     {
+        if ($this->empresaActualOverride !== null) {
+            return $this->empresaActualOverride;
+        }
+        if ($this->empresa !== null) {
+            return $this->empresa->getId();
+        }
+
         return $this->empresaActual;
     }
 
+    /**
+     * @deprecated Escribe el valor historico persistido. La membresia real es
+     * $this->empresa (setEmpresa). Se mantiene por compatibilidad de transicion.
+     */
     public function setEmpresaActual(?int $empresaActual): self
     {
         $this->empresaActual = $empresaActual;
+
+        return $this;
+    }
+
+    /**
+     * Fijado por TenantSubscriber en cada request desde la sesión. No persiste.
+     */
+    public function setEmpresaActualOverride(?int $empresaActual): self
+    {
+        $this->empresaActualOverride = $empresaActual;
 
         return $this;
     }
@@ -1464,37 +1532,6 @@ class Usuario implements UserInterface
         return  $mesCumpleanio;
     }
 
-    /**
-     * @return Collection|UsuarioCartera[]
-     */
-    public function getUsuarioCarteras(): Collection
-    {
-        return $this->usuarioCarteras;
-    }
-
-    public function addUsuarioCartera(UsuarioCartera $usuarioCartera): self
-    {
-        if (!$this->usuarioCarteras->contains($usuarioCartera)) {
-            $this->usuarioCarteras[] = $usuarioCartera;
-            $usuarioCartera->setUsuario($this);
-        }
-
-        return $this;
-    }
-
-    public function removeUsuarioCartera(UsuarioCartera $usuarioCartera): self
-    {
-        if ($this->usuarioCarteras->removeElement($usuarioCartera)) {
-            // set the owning side to null (unless already changed)
-            if ($usuarioCartera->getUsuario() === $this) {
-                $usuarioCartera->setUsuario(null);
-            }
-        }
-
-        return $this;
-    }
-
-    
 
     /**
      * @return Collection|CausaObservacion[]
@@ -1614,6 +1651,35 @@ class Usuario implements UserInterface
         }
 
         return $this;
+    }
+
+     public function getPasswordExpiracion(): ?\DateTimeInterface
+    {
+        return $this->passwordExpiracion;
+    }
+
+    public function setPasswordExpiracion(?\DateTimeInterface $passwordExpiracion): self
+    {
+        $this->passwordExpiracion = $passwordExpiracion;
+
+        return $this;
+    }
+
+    public function isPasswordExpirado(): bool
+    {
+        if ($this->passwordExpiracion === null) {
+            return true;
+        }
+
+        return $this->passwordExpiracion < new \DateTime();
+    }
+
+    /**
+     * @return \Doctrine\Common\Collections\Collection|PasswordHistorial[]
+     */
+    public function getPasswordHistorials(): \Doctrine\Common\Collections\Collection
+    {
+        return $this->passwordHistorials;
     }
 
     

@@ -3,13 +3,16 @@
 namespace App\Entity;
 
 use App\Repository\ClienteRepository;
+use App\Security\Cifrado;
 use Doctrine\Common\Collections\ArrayCollection;
 use Doctrine\Common\Collections\Collection;
+use Doctrine\ORM\Event\PreUpdateEventArgs;
 use Doctrine\ORM\Mapping as ORM;
 
 /**
  * @ORM\Entity(repositoryClass=ClienteRepository::class)
  * @ORM\Table(name="cliente")
+ * @ORM\HasLifecycleCallbacks()
  */
 class Cliente
 {
@@ -26,49 +29,81 @@ class Cliente
     private $nombre;
 
     /**
-     * @ORM\Column(type="string", length=255)
+     * rut, telefono, telefonoRecado, correo, direccion y claveUnica se guardan cifrados
+     * (AES-256-GCM, ver App\Doctrine\EncryptedStringType / App\Security\Cifrado).
+     * Los getters/setters siguen trabajando en texto plano de forma transparente.
+     *
+     * @ORM\Column(type="encrypted_string", length=255)
      */
     private $rut;
 
     /**
-     * @ORM\Column(type="string", length=255)
+     * Hash determinístico (HMAC-SHA256) de rut, usado únicamente para búsquedas
+     * exactas (WHERE rutHash = ...), ya que la columna rut queda cifrada con IV
+     * aleatorio y no es comparable directamente.
+     *
+     * @ORM\Column(type="string", length=64, nullable=true)
+     */
+    private $rutHash;
+
+    /**
+     * @ORM\Column(type="encrypted_string", length=255)
      */
     private $correo;
 
+
     /**
-     * @ORM\Column(type="string", length=255)
+     * Hash determinístico (HMAC-SHA256) del correo, normalizado a minúsculas.
+     * Como la columna correo queda cifrada, la búsqueda por correo pasa a ser
+     * por igualdad exacta (ya no admite coincidencia parcial tipo LIKE).
+     *
+     * @ORM\Column(type="string", length=64, nullable=true)
+     */
+    private $correoHash;
+
+    /**
+     * @ORM\Column(type="encrypted_string", length=255)
      */
     private $telefono;
+
+    /**
+     * @ORM\Column(type="string", length=64, nullable=true)
+     */
+    private $telefonoHash;
 
     /**
      * @ORM\Column(type="string", length=20)
      */
     private $sexo;
-
     /**
-     * @ORM\Column(type="string", length=255, nullable=true)
-     */
+     * @ORM\Column(type="encrypted_string", length=255, nullable=true)
+    */
     private $claveUnica;
 
     /**
      * @ORM\OneToMany(targetEntity=Contrato::class, mappedBy="cliente")
-     */
+    */
     private $contratos;
 
     /**
      * @ORM\OneToMany(targetEntity=ClienteHistorial::class, mappedBy="cliente")
-     */
+    */
     private $clienteHistorials;
-
+    
     /**
-     * @ORM\Column(type="string", length=255, nullable=true)
-     */
+     * @ORM\Column(type="encrypted_string", length=255, nullable=true)
+    */
     private $direccion;
-     /**
-     * @ORM\Column(type="string", length=255)
-     */
+    /**
+     * @ORM\Column(type="encrypted_string", length=255)
+    */
     private $telefonoRecado;
     
+    /**
+     * @ORM\Column(type="string", length=64, nullable=true)
+    */
+    private $telefonoRecadoHash;
+
 
     public function __construct()
     {
@@ -233,5 +268,71 @@ class Cliente
         $this->telefonoRecado = $telefonoRecado;
 
         return $this;
+    }
+
+    public function getRutHash(): ?string
+    {
+        return $this->rutHash;
+    }
+
+    public function getTelefonoHash(): ?string
+    {
+        return $this->telefonoHash;
+    }
+
+    public function getCorreoHash(): ?string
+    {
+        return $this->correoHash;
+    }
+
+    public function getTelefonoRecadoHash(): ?string
+    {
+        return $this->telefonoRecadoHash;
+    }
+
+    /**
+     * Calcula los hashes de búsqueda (rutHash, telefonoHash, telefonoRecadoHash, correoHash) al
+     * crear un Cliente nuevo. En este punto del ciclo de vida de Doctrine las
+     * propiedades aún son texto plano; el cifrado de las columnas ocurre después,
+     * a nivel de EncryptedStringType.
+     *
+     * @ORM\PrePersist()
+     */
+    public function calcularHashesAlCrear(): void
+    {
+        $this->rutHash = Cifrado::hash($this->rut, 'rut');
+        $this->telefonoHash = Cifrado::hash($this->telefono, 'telefono');
+        $this->telefonoRecadoHash = Cifrado::hash($this->telefonoRecado, 'telefono');
+        $this->correoHash = Cifrado::hash($this->correo, 'correo');
+    }
+
+    /**
+     * Recalcula los hashes de búsqueda al actualizar. PreUpdate es especial en
+     * Doctrine: el changeset ya se calculó antes de que este evento se dispare, así
+     * que asignar una propiedad acá no alcanza a incluirse en el UPDATE.
+     *
+     * Tampoco sirve PreUpdateEventArgs::setNewValue(): ese método solo puede cambiar
+     * el valor de un campo que YA está en el changeset, y un hash que no cambió (o
+     * que aún es NULL en la base) no está ahí — de hecho lanza
+     * "Field ... is not a valid field of the entity ... in PreUpdateEventArgs".
+     *
+     * La forma correcta de agregar campos al UPDATE desde PreUpdate es asignarlos y
+     * pedirle a la UnitOfWork que recalcule el changeset de esta entidad, que se
+     * fusiona con el que ya existía.
+     *
+     * @ORM\PreUpdate()
+     */
+    public function calcularHashesAlActualizar(PreUpdateEventArgs $event): void
+    {
+        $this->rutHash = Cifrado::hash($this->rut, 'rut');
+        $this->telefonoHash = Cifrado::hash($this->telefono, 'telefono');
+        $this->telefonoRecadoHash = Cifrado::hash($this->telefonoRecado, 'telefono');
+        $this->correoHash = Cifrado::hash($this->correo, 'correo');
+
+        $em = $event->getEntityManager();
+        $em->getUnitOfWork()->recomputeSingleEntityChangeSet(
+            $em->getClassMetadata(self::class),
+            $this
+        );
     }
 }

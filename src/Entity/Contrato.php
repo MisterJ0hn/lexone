@@ -42,6 +42,10 @@ class Contrato
     private $situacionLaboral;
 
     /**
+     * @deprecated Vestigial. El contrato ya no tiene una única estrategia/materia:
+     * cada Causa lleva su propia materia y materiaEstrategia. No se escribe; se
+     * mantiene solo para vistas históricas de solo lectura. Ver Contrato::getMaterias().
+     *
      * @ORM\ManyToOne(targetEntity=EstrategiaJuridica::class, inversedBy="contratos")
      */
     private $estrategiaJuridica;
@@ -302,17 +306,6 @@ class Contrato
      * @ORM\Column(type="boolean", nullable=true)
      */
     private $isTotal;
-
-
-    /**
-     * @ORM\Column(type="integer")
-     */
-    private $carteraOrden;
-
-    /**
-     * @ORM\ManyToOne(targetEntity=Cartera::class)
-     */
-    private $cartera;
 
 
     /**
@@ -1117,32 +1110,6 @@ class Contrato
         return $this;
     }
 
-    
-    public function getCarteraOrden(): ?int
-    {
-        return $this->carteraOrden;
-    }
-
-    public function setCarteraOrden(int $carteraOrden): self
-    {
-        $this->carteraOrden = $carteraOrden;
-
-        return $this;
-    }
-
-    public function getCartera(): ?Cartera
-    {
-        return $this->cartera;
-    }
-
-    public function setCartera(?Cartera $cartera): self
-    {
-        $this->cartera = $cartera;
-
-        return $this;
-    }
-
-    
     /**
      * @return Collection|CausaObservacion[]
      */
@@ -1259,6 +1226,26 @@ class Contrato
         return $this;
     }
 
-    
-    
+    /**
+     * Materias que abarca el contrato, derivadas de sus causas (vía la agenda).
+     * Un contrato puede abarcar varias materias.
+     *
+     * @return Materia[]
+     */
+    public function getMaterias(): array
+    {
+        if ($this->agenda === null) {
+            return [];
+        }
+
+        $materias = [];
+        foreach ($this->agenda->getCausas() as $causa) {
+            $materia = $causa->getMateria();
+            if ($materia !== null) {
+                $materias[$materia->getId()] = $materia;
+            }
+        }
+
+        return array_values($materias);
+    }
 }

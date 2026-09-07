@@ -3,6 +3,7 @@
 namespace App\Security;
 
 use App\Entity\Usuario;
+use App\Service\RecaptchaService;
 use Doctrine\ORM\EntityManagerInterface;
 use Symfony\Component\HttpFoundation\RedirectResponse;
 use Symfony\Component\HttpFoundation\Request;
@@ -30,13 +31,19 @@ class LoginAuthenticator extends AbstractFormLoginAuthenticator implements Passw
     private $urlGenerator;
     private $csrfTokenManager;
     private $passwordEncoder;
+    private $recaptcha;
 
-    public function __construct(EntityManagerInterface $entityManager, UrlGeneratorInterface $urlGenerator, CsrfTokenManagerInterface $csrfTokenManager, UserPasswordEncoderInterface $passwordEncoder)
+    public function __construct(EntityManagerInterface $entityManager, 
+                                UrlGeneratorInterface $urlGenerator, 
+                                CsrfTokenManagerInterface $csrfTokenManager, 
+                                UserPasswordEncoderInterface $passwordEncoder,
+                                RecaptchaService             $recaptcha)
     {
         $this->entityManager = $entityManager;
         $this->urlGenerator = $urlGenerator;
         $this->csrfTokenManager = $csrfTokenManager;
         $this->passwordEncoder = $passwordEncoder;
+        $this->recaptcha        = $recaptcha;
     }
 
     public function supports(Request $request)
@@ -51,6 +58,8 @@ class LoginAuthenticator extends AbstractFormLoginAuthenticator implements Passw
             'username' => $request->request->get('username'),
             'password' => $request->request->get('password'),
             'csrf_token' => $request->request->get('_csrf_token'),
+            'recaptcha_response' => $request->request->get('g-recaptcha-response', ''),
+            'client_ip'          => $request->getClientIp() ?? '',
         ];
         $request->getSession()->set(
             Security::LAST_USERNAME,
@@ -79,6 +88,9 @@ class LoginAuthenticator extends AbstractFormLoginAuthenticator implements Passw
 
     public function checkCredentials($credentials, UserInterface $user)
     {
+       /* if (!$this->recaptcha->verificar($credentials['recaptcha_response'], $credentials['client_ip'])) {
+            throw new CustomUserMessageAuthenticationException('Por favor completa la verificación reCAPTCHA.');
+        }*/
         return $this->passwordEncoder->isPasswordValid($user, $credentials['password']);
     }
 

@@ -124,10 +124,6 @@ class CuentaController extends AbstractController
                 $entityManager->remove($usuarioCuenta);
                 $entityManager->flush();
             }
-            foreach ($cuentum->getCuentaMaterias() as $cuentaMateria) {
-                $entityManager->remove($cuentaMateria);
-                $entityManager->flush();
-            }
             foreach ($cuentum->getJuzgadoCuentas() as $jusgadoCuenta) {
                 $entityManager->remove($jusgadoCuenta);
                 $entityManager->flush();

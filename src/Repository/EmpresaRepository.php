@@ -3,6 +3,7 @@
 namespace App\Repository;
 
 use App\Entity\Empresa;
+use App\Entity\Usuario;
 use Doctrine\Bundle\DoctrineBundle\Repository\ServiceEntityRepository;
 use Doctrine\Persistence\ManagerRegistry;
 
@@ -17,6 +18,42 @@ class EmpresaRepository extends ServiceEntityRepository
     public function __construct(ManagerRegistry $registry)
     {
         parent::__construct($registry, Empresa::class);
+    }
+
+    /**
+     * Empresas que el usuario puede operar. El super-admin (usuarioTipo=8) puede
+     * operar todas; el resto de usuarios sólo su empresa de membresía directa
+     * (Usuario::empresa).
+     *
+     * @return Empresa[]
+     */
+    public function findDisponiblesParaUsuario(Usuario $usuario): array
+    {
+        if ($this->esSuperAdmin($usuario)) {
+            return $this->createQueryBuilder('e')
+                ->orderBy('e.nombre', 'ASC')
+                ->getQuery()
+                ->getResult();
+        }
+
+        return $usuario->getEmpresa() !== null ? [$usuario->getEmpresa()] : [];
+    }
+
+    /**
+     * Si el usuario puede operar la empresa dada.
+     */
+    public function esMiembro(Usuario $usuario, int $empresaId): bool
+    {
+        if ($this->esSuperAdmin($usuario)) {
+            return $this->find($empresaId) !== null;
+        }
+
+        return $usuario->getEmpresa() !== null && $usuario->getEmpresa()->getId() === $empresaId;
+    }
+
+    private function esSuperAdmin(Usuario $usuario): bool
+    {
+        return $usuario->getUsuarioTipo() !== null && $usuario->getUsuarioTipo()->getId() === 8;
     }
 
     public function findByBusqueda($json_criterio,array $orderBy = null, $limit = null)
